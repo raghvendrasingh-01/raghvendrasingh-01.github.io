@@ -6,7 +6,7 @@ import {
   useState,
   type MutableRefObject,
 } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Html, OrbitControls, Preload, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -186,6 +186,7 @@ const EarthScene = ({
   onJumpStage,
 }: EarthSceneProps) => {
   const earth = useGLTF("/models/planet.glb", "/draco/");
+  const { gl, scene, camera, invalidate } = useThree();
   const tiltGroupRef = useRef<THREE.Group>(null);
   const planetSpinRef = useRef<THREE.Group>(null);
   const statusRingRef = useRef<THREE.Group>(null);
@@ -271,6 +272,30 @@ const EarthScene = ({
       }
     }
   });
+
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        gl.render(scene, camera);
+        invalidate();
+        if (gl.domElement) {
+          gl.domElement.dataset.sceneReady = "true";
+        }
+        window.dispatchEvent(new CustomEvent("raghav:webgl-painted"));
+        window.dispatchEvent(
+          new CustomEvent("raghav:invalidate-stage", {
+            detail: { stageId: "contact" },
+          })
+        );
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [gl, scene, camera, invalidate]);
 
   useEffect(() => {
     return () => {

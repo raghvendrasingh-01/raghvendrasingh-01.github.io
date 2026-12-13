@@ -6,7 +6,7 @@ import React, {
   useState,
   type MutableRefObject,
 } from "react";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
   Billboard,
   Html,
@@ -350,6 +350,7 @@ const ConstellationScene = ({
   onHover,
   onSelect,
 }: ConstellationSceneProps) => {
+  const { gl, scene, camera, invalidate } = useThree();
   const rigRef = useRef<THREE.Group>(null);
   const coreRef = useRef<THREE.Mesh>(null);
   const labelGroupRef = useRef<THREE.Group>(null);
@@ -408,6 +409,30 @@ const ConstellationScene = ({
       },
     };
   }, [edges.length]);
+
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        gl.render(scene, camera);
+        invalidate();
+        if (gl.domElement) {
+          gl.domElement.dataset.sceneReady = "true";
+        }
+        window.dispatchEvent(new CustomEvent("raghav:webgl-painted"));
+        window.dispatchEvent(
+          new CustomEvent("raghav:invalidate-stage", {
+            detail: { stageId: "tech" },
+          })
+        );
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [gl, scene, camera, invalidate]);
 
   useEffect(() => {
     return () => {

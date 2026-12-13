@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo } from "react";
 import { motion } from "framer-motion";
 
 import { useExperienceControls } from "../../context/ExperienceContext";
@@ -12,12 +12,7 @@ interface RollingCounterProps {
 
 const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
-const DigitReel: React.FC<{ digit: number; active: boolean }> = ({
-  digit,
-  active,
-}) => {
-  const targetDigit = active ? digit : 0;
-
+const DigitReel: React.FC<{ digit: number }> = ({ digit }) => {
   return (
     <span
       aria-hidden="true"
@@ -25,8 +20,8 @@ const DigitReel: React.FC<{ digit: number; active: boolean }> = ({
     >
       <span className="invisible select-none leading-none">{digit}</span>
       <motion.span
-        initial={{ y: "0%" }}
-        animate={{ y: `-${targetDigit * 10}%` }}
+        initial={{ y: `-${digit * 10}%` }}
+        animate={{ y: `-${digit * 10}%` }}
         transition={{
           type: "spring",
           stiffness: 260,
@@ -55,32 +50,6 @@ export const RollingCounter: React.FC<RollingCounterProps> = ({
   className = "",
 }) => {
   const { prefersReducedMotion } = useExperienceControls();
-  const rootRef = useRef<HTMLSpanElement>(null);
-  const [hasEntered, setHasEntered] = useState(
-    () => prefersReducedMotion || typeof IntersectionObserver === "undefined"
-  );
-
-  useEffect(() => {
-    if (prefersReducedMotion || hasEntered) return undefined;
-    const node = rootRef.current;
-    if (!node || typeof IntersectionObserver === "undefined") {
-      setHasEntered(true);
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setHasEntered(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 }
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion, hasEntered]);
 
   const formatted = useMemo(() => {
     const safe = Number.isFinite(value) ? value : 0;
@@ -95,7 +64,10 @@ export const RollingCounter: React.FC<RollingCounterProps> = ({
 
   if (prefersReducedMotion) {
     return (
-      <span className={`inline-flex items-baseline tabular-nums ${className}`}>
+      <span
+        data-snapshot-text={`${formatted}${suffix}`}
+        className={`inline-flex items-baseline tabular-nums ${className}`}
+      >
         {formatted}
         {suffix}
       </span>
@@ -106,20 +78,14 @@ export const RollingCounter: React.FC<RollingCounterProps> = ({
 
   return (
     <span
-      ref={rootRef}
       aria-label={`${formatted}${suffix}`}
+      data-snapshot-text={`${formatted}${suffix}`}
       className={`inline-flex items-baseline tabular-nums ${className}`}
     >
       {chars.map((char, idx) => {
         const key = `pos-${chars.length - 1 - idx}`;
         if (/^\d$/.test(char)) {
-          return (
-            <DigitReel
-              key={key}
-              digit={Number(char)}
-              active={hasEntered}
-            />
-          );
+          return <DigitReel key={key} digit={Number(char)} />;
         }
         return (
           <span key={key} aria-hidden="true" className="leading-none">

@@ -328,6 +328,9 @@ export async function captureCardSnapshot(
   clone.style.boxSizing = "border-box";
 
   clone.querySelectorAll("[data-crumple-canvas]").forEach((el) => el.remove());
+  clone.querySelectorAll<HTMLElement>("[data-snapshot-text]").forEach((el) => {
+    el.textContent = el.getAttribute("data-snapshot-text") ?? "";
+  });
 
   const origInputs = cardEl.querySelectorAll("input");
   const cloneInputs = clone.querySelectorAll("input");

@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { SectionWrapper } from "../../hoc";
@@ -12,6 +12,7 @@ import type {
 } from "../../types";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
+import { showToast } from "../../utils/toast";
 import { DecryptedText } from "../atoms/DecryptedText";
 import { RollingCounter } from "../atoms/RollingCounter";
 
@@ -469,18 +470,23 @@ const Arena = () => {
     github: false,
   });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    let mounted = true;
+  const [isSyncing, setIsSyncing] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const mountedRef = useRef(true);
 
-    const loadSnapshot = async () => {
+  const loadSnapshot = useCallback(
+    async (signal: AbortSignal, bustCache = false): Promise<boolean> => {
       try {
-        const res = await fetch("/data/arena-stats.json", {
-          signal: controller.signal,
-        });
-        if (!res.ok) return;
+        const url = bustCache
+          ? `/data/arena-stats.json?t=${Date.now()}`
+          : "/data/arena-stats.json";
+        const res = await fetch(
+          url,
+          bustCache ? { cache: "no-store", signal } : { signal }
+        );
+        if (!res.ok) return false;
         const json = (await res.json()) as Partial<TArenaConfig>;
-        if (!mounted || !json) return;
+        if (!mountedRef.current || !json) return false;
 
         setArenaData((prev) => ({
           updatedAt: json.updatedAt ?? prev.updatedAt,
@@ -525,26 +531,31 @@ const Arena = () => {
           },
         }));
         setSnapshotLoaded(true);
+        return true;
       } catch {
+        return false;
       }
-    };
+    },
+    []
+  );
 
-    const syncCodeforces = async () => {
+  const syncCodeforces = useCallback(
+    async (signal: AbortSignal): Promise<boolean> => {
       try {
         const handle = ARENA_CONFIG.codeforces.handle;
         const [infoRes, ratingRes, statusRes] = await Promise.all([
           fetch(`https://codeforces.com/api/user.info?handles=${handle}`, {
-            signal: controller.signal,
+            signal,
           }),
           fetch(`https://codeforces.com/api/user.rating?handle=${handle}`, {
-            signal: controller.signal,
+            signal,
           }),
           fetch(`https://codeforces.com/api/user.status?handle=${handle}`, {
-            signal: controller.signal,
+            signal,
           }),
         ]);
 
-        if (!infoRes.ok || !ratingRes.ok || !statusRes.ok) return;
+        if (!infoRes.ok || !ratingRes.ok || !statusRes.ok) return false;
 
         const [infoJson, ratingJson, statusJson] = (await Promise.all([
           infoRes.json(),
@@ -553,12 +564,12 @@ const Arena = () => {
         ])) as [CfUserInfoResponse, CfRatingResponse, CfStatusResponse];
 
         if (
-          !mounted ||
+          !mountedRef.current ||
           infoJson.status !== "OK" ||
           !Array.isArray(infoJson.result) ||
           infoJson.result.length === 0
         ) {
-          return;
+          return false;
         }
 
         const profile = infoJson.result[0];
@@ -638,28 +649,33 @@ const Arena = () => {
           },
         }));
         setLiveSynced((prev) => ({ ...prev, codeforces: true }));
+        return true;
       } catch {
+        return false;
       }
-    };
+    },
+    []
+  );
 
-    const syncGitHub = async () => {
+  const syncGitHub = useCallback(
+    async (signal: AbortSignal): Promise<boolean> => {
       try {
         const handle = ARENA_CONFIG.github.handle;
         const [userRes, reposRes, contribRes] = await Promise.all([
           fetch(`https://api.github.com/users/${handle}`, {
-            signal: controller.signal,
+            signal,
           }),
           fetch(
             `https://api.github.com/users/${handle}/repos?per_page=100&type=owner`,
-            { signal: controller.signal }
+            { signal }
           ),
           fetch(
             `https://github-contributions-api.jogruber.de/v4/${handle}?y=last`,
-            { signal: controller.signal }
+            { signal }
           ).catch(() => null),
         ]);
 
-        if (!mounted || !userRes.ok || !reposRes.ok) return;
+        if (!mountedRef.current || !userRes.ok || !reposRes.ok) return false;
 
         const [userJson, reposJson] = (await Promise.all([
           userRes.json(),
@@ -714,7 +730,7 @@ const Arena = () => {
           }
         }
 
-        if (!mounted) return;
+        if (!mountedRef.current) return false;
         setArenaData((prev) => ({
           ...prev,
           github: {
@@ -738,21 +754,66 @@ const Arena = () => {
           },
         }));
         setLiveSynced((prev) => ({ ...prev, github: true }));
+        return true;
       } catch {
+        return false;
       }
-    };
+    },
+    []
+  );
 
-    void loadSnapshot().then(() => {
-      if (!mounted) return;
-      void syncCodeforces();
-      void syncGitHub();
+  const handleManualSync = useCallback(async () => {
+    if (isSyncing) return;
+    playClickChime();
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setIsSyncing(true);
+
+    try {
+      const [snapshotOk, codeforcesOk, githubOk] = await Promise.all([
+        loadSnapshot(controller.signal, true),
+        syncCodeforces(controller.signal),
+        syncGitHub(controller.signal),
+      ]);
+
+      if (!mountedRef.current || controller.signal.aborted) return;
+
+      window.dispatchEvent(
+        new CustomEvent("raghav:invalidate-stage", {
+          detail: { stageId: "arena" },
+        })
+      );
+
+      if (snapshotOk || codeforcesOk || githubOk) {
+        showToast("Arena stats synced", "success");
+      } else {
+        showToast("Sync failed — showing cached stats", "error");
+      }
+    } finally {
+      if (mountedRef.current && abortRef.current === controller) {
+        setIsSyncing(false);
+      }
+    }
+  }, [isSyncing, loadSnapshot, syncCodeforces, syncGitHub]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    void loadSnapshot(controller.signal).then(() => {
+      if (!mountedRef.current || controller.signal.aborted) return;
+      void syncCodeforces(controller.signal);
+      void syncGitHub(controller.signal);
     });
 
     return () => {
-      mounted = false;
-      controller.abort();
+      mountedRef.current = false;
+      abortRef.current?.abort();
     };
-  }, []);
+  }, [loadSnapshot, syncCodeforces, syncGitHub]);
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -1022,14 +1083,65 @@ const Arena = () => {
           })}
         </div>
 
-        <div className="inline-flex items-center gap-2 border border-[#E8B86D]/20 bg-[#121110] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8B0A4]">
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isPlatformSynced ? "bg-[#00CEA8]" : "bg-[#E8B86D]"
-            }`}
-          />
-          <span>{isPlatformSynced ? "LIVE SYNC" : "CACHED"}</span>
-        </div>
+        <button
+          type="button"
+          disabled={isSyncing}
+          data-cursor-label={isSyncing ? "Syncing" : "Sync"}
+          aria-label="Click to refresh Arena stats"
+          title="Click to refresh Arena stats"
+          onMouseEnter={() => playHoverTick()}
+          onClick={() => void handleManualSync()}
+          className={`cursor-target inline-flex items-center gap-2 border bg-[#121110] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] transition-colors ${
+            isSyncing
+              ? "cursor-wait border-[#FF7A1A]/60 text-[#FF7A1A]"
+              : isPlatformSynced
+              ? "border-[#E8B86D]/20 text-[#B8B0A4] hover:border-[#00CEA8]/60 hover:text-[#F5F0E6]"
+              : "border-[#E8B86D]/40 text-[#B8B0A4] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+          }`}
+        >
+          {isSyncing ? (
+            <>
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`h-3 w-3 shrink-0 ${
+                  disableMotion ? "" : "animate-spin"
+                }`}
+                aria-hidden="true"
+              >
+                <path d="M13.5 8a5.5 5.5 0 1 1-1.3-3.55" />
+                <path d="M13.5 2.5v2.5H11" />
+              </svg>
+              <span>SYNCING...</span>
+            </>
+          ) : (
+            <>
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                  isPlatformSynced ? "bg-[#00CEA8]" : "bg-[#E8B86D]"
+                }`}
+              />
+              <span>{isPlatformSynced ? "LIVE SYNC" : "CACHED · SYNC"}</span>
+              <svg
+                viewBox="0 0 16 16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.6}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-3 w-3 shrink-0 opacity-75"
+                aria-hidden="true"
+              >
+                <path d="M13.5 8a5.5 5.5 0 1 1-1.3-3.55" />
+                <path d="M13.5 2.5v2.5H11" />
+              </svg>
+            </>
+          )}
+        </button>
       </div>
 
       <div className="mt-6 border-y border-[#E8B86D]/15 py-8 lg:py-10">

@@ -53,7 +53,7 @@ export const config: TConfig = {
     ],
   },
   contact: {
-    p: "Orbital Beacon • Open to Opportunities",
+    p: "Orbital Beacon • Open to\nOpportunities",
     h2: "Contact.",
     form: {
       name: {

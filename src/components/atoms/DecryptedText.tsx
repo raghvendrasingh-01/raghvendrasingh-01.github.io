@@ -12,11 +12,29 @@ interface DecryptedTextProps {
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/•_";
 const DURATION_MS = 450;
 const SCRAMBLE_TICK_MS = 38;
+const DECODE_COOLDOWN_MS = 1500;
 
 interface DisplayChar {
   char: string;
   accent: boolean;
 }
+
+const isFixedChar = (ch: string): boolean => ch === "\n" || /\s/.test(ch);
+
+const splitDisplayLines = (chars: DisplayChar[]): DisplayChar[][] => {
+  const lines: DisplayChar[][] = [];
+  let current: DisplayChar[] = [];
+  for (const item of chars) {
+    if (item.char === "\n") {
+      lines.push(current);
+      current = [];
+    } else {
+      current.push(item);
+    }
+  }
+  lines.push(current);
+  return lines;
+};
 
 export const DecryptedText: React.FC<DecryptedTextProps> = ({
   text,
@@ -28,7 +46,11 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
   const containerRef = useRef<HTMLSpanElement>(null);
   const rafRef = useRef<number>(0);
   const hasViewedRef = useRef(false);
+  const lastDecodeStartRef = useRef<number>(0);
   const [displayChars, setDisplayChars] = useState<DisplayChar[] | null>(null);
+
+  const hasExplicitLines = text.includes("\n");
+  const outerClassName = className ? `font-mono ${className}` : "font-mono";
 
   const cancelAnimation = useCallback(() => {
     if (rafRef.current) {
@@ -43,6 +65,12 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
       return;
     }
 
+    const nowStart = performance.now();
+    if (nowStart - lastDecodeStartRef.current < DECODE_COOLDOWN_MS) {
+      return;
+    }
+    lastDecodeStartRef.current = nowStart;
+
     cancelAnimation();
     const targetChars = text.split("");
     const total = targetChars.length;
@@ -51,11 +79,12 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
       return;
     }
 
-    const startTime = performance.now();
+    const startTime = nowStart;
     let lastScrambleAt = 0;
+    let prevResolvedCount = -1;
     const waveSize = Math.max(2, Math.ceil(total * 0.16));
     let currentGlyphs = targetChars.map((ch) =>
-      /\s/.test(ch)
+      isFixedChar(ch)
         ? ch
         : GLYPHS[Math.floor(Math.random() * GLYPHS.length)]
     );
@@ -71,25 +100,30 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
         return;
       }
 
+      let glyphsChanged = prevResolvedCount === -1;
       if (now - lastScrambleAt >= SCRAMBLE_TICK_MS) {
         lastScrambleAt = now;
         currentGlyphs = targetChars.map((ch, idx) => {
-          if (idx < resolvedCount || /\s/.test(ch)) return ch;
+          if (idx < resolvedCount || isFixedChar(ch)) return ch;
           return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
         });
+        glyphsChanged = true;
       }
 
-      const nextDisplay: DisplayChar[] = targetChars.map((ch, idx) => {
-        if (idx < resolvedCount || /\s/.test(ch)) {
-          return { char: ch, accent: false };
-        }
-        return {
-          char: currentGlyphs[idx],
-          accent: idx < resolvedCount + waveSize,
-        };
-      });
+      if (glyphsChanged || resolvedCount !== prevResolvedCount) {
+        prevResolvedCount = resolvedCount;
+        const nextDisplay: DisplayChar[] = targetChars.map((ch, idx) => {
+          if (idx < resolvedCount || isFixedChar(ch)) {
+            return { char: ch, accent: false };
+          }
+          return {
+            char: currentGlyphs[idx],
+            accent: idx < resolvedCount + waveSize,
+          };
+        });
+        setDisplayChars(nextDisplay);
+      }
 
-      setDisplayChars(nextDisplay);
       rafRef.current = window.requestAnimationFrame(step);
     };
 
@@ -98,6 +132,7 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
 
   useEffect(() => {
     hasViewedRef.current = false;
+    lastDecodeStartRef.current = 0;
     cancelAnimation();
     setDisplayChars(null);
     return cancelAnimation;
@@ -124,8 +159,20 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
     return () => observer.disconnect();
   }, [trigger, prefersReducedMotion, startDecode]);
 
+  const staticLines = hasExplicitLines ? text.split("\n") : null;
+
   if (prefersReducedMotion) {
-    return <span className={className}>{text}</span>;
+    return (
+      <span className={outerClassName}>
+        {staticLines
+          ? staticLines.map((line, lineIdx) => (
+              <span key={lineIdx} className="block whitespace-nowrap">
+                {line}
+              </span>
+            ))
+          : text}
+      </span>
+    );
   }
 
   const handleMouseEnter = () => {
@@ -139,21 +186,42 @@ export const DecryptedText: React.FC<DecryptedTextProps> = ({
       ref={containerRef}
       aria-label={text}
       onMouseEnter={handleMouseEnter}
-      className={className}
+      className={outerClassName}
     >
       {displayChars ? (
         <span aria-hidden="true">
-          {displayChars.map((item, idx) => (
-            <span
-              key={idx}
-              style={item.accent ? { color: accentColor } : undefined}
-            >
-              {item.char}
-            </span>
-          ))}
+          {hasExplicitLines
+            ? splitDisplayLines(displayChars).map((line, lineIdx) => (
+                <span key={lineIdx} className="block whitespace-nowrap">
+                  {line.map((item, charIdx) => (
+                    <span
+                      key={charIdx}
+                      style={item.accent ? { color: accentColor } : undefined}
+                    >
+                      {item.char}
+                    </span>
+                  ))}
+                </span>
+              ))
+            : displayChars.map((item, idx) => (
+                <span
+                  key={idx}
+                  style={item.accent ? { color: accentColor } : undefined}
+                >
+                  {item.char}
+                </span>
+              ))}
         </span>
       ) : (
-        <span aria-hidden="true">{text}</span>
+        <span aria-hidden="true">
+          {staticLines
+            ? staticLines.map((line, lineIdx) => (
+                <span key={lineIdx} className="block whitespace-nowrap">
+                  {line}
+                </span>
+              ))
+            : text}
+        </span>
       )}
     </span>
   );

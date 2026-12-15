@@ -1,0 +1,97 @@
+{
+  "hash": "354b6f39",
+  "configHash": "93dac9ee",
+  "lockfileHash": "314d97eb",
+  "browserHash": "4d14fc8c",
+  "optimized": {
+    "react/jsx-dev-runtime": {
+      "src": "../../node_modules/react/jsx-dev-runtime.js",
+      "file": "react_jsx-dev-runtime.js",
+      "fileHash": "f0295710",
+      "needsInterop": true
+    },
+    "react": {
+      "src": "../../node_modules/react/index.js",
+      "file": "react.js",
+      "fileHash": "b10b90ae",
+      "needsInterop": true
+    },
+    "react-dom/client": {
+      "src": "../../node_modules/react-dom/client.js",
+      "file": "react-dom_client.js",
+      "fileHash": "35df7cc1",
+      "needsInterop": true
+    },
+    "react-router-dom": {
+      "src": "../../node_modules/react-router-dom/dist/index.js",
+      "file": "react-router-dom.js",
+      "fileHash": "7275cc3b",
+      "needsInterop": false
+    },
+    "react-dom": {
+      "src": "../../node_modules/react-dom/index.js",
+      "file": "react-dom.js",
+      "fileHash": "f6fa71ff",
+      "needsInterop": true
+    },
+    "framer-motion": {
+      "src": "../../node_modules/framer-motion/dist/es/index.mjs",
+      "file": "framer-motion.js",
+      "fileHash": "71444329",
+      "needsInterop": false
+    },
+    "@react-three/drei": {
+      "src": "../../node_modules/@react-three/drei/index.js",
+      "file": "@react-three_drei.js",
+      "fileHash": "e1738c3c",
+      "needsInterop": false
+    },
+    "@react-three/fiber": {
+      "src": "../../node_modules/@react-three/fiber/dist/react-three-fiber.esm.js",
+      "file": "@react-three_fiber.js",
+      "fileHash": "6adea4d1",
+      "needsInterop": false
+    },
+    "three": {
+      "src": "../../node_modules/three/build/three.module.js",
+      "file": "three.js",
+      "fileHash": "dbc97236",
+      "needsInterop": false
+    },
+    "maath": {
+      "src": "../../node_modules/maath/dist/maath.esm.js",
+      "file": "maath.js",
+      "fileHash": "5ca4e6f0",
+      "needsInterop": false
+    }
+  },
+  "chunks": {
+    "troika-three-text.esm-KACW3WDX": {
+      "file": "troika-three-text__esm-KACW3WDX.js"
+    },
+    "vision_bundle-2ZNVQXUX": {
+      "file": "vision_bundle-2ZNVQXUX.js"
+    },
+    "chunk-RKGQPOYL": {
+      "file": "chunk-RKGQPOYL.js"
+    },
+    "chunk-N74ERICX": {
+      "file": "chunk-N74ERICX.js"
+    },
+    "chunk-KP7MNIKF": {
+      "file": "chunk-KP7MNIKF.js"
+    },
+    "chunk-PMM567HM": {
+      "file": "chunk-PMM567HM.js"
+    },
+    "chunk-X67XNBZQ": {
+      "file": "chunk-X67XNBZQ.js"
+    },
+    "chunk-UM3JHGVO": {
+      "file": "chunk-UM3JHGVO.js"
+    },
+    "chunk-CEQRFMJQ": {
+      "file": "chunk-CEQRFMJQ.js"
+    }
+  }
+}

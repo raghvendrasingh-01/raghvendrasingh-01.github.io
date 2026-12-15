@@ -7,6 +7,7 @@ import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
 import { SpotlightCard } from "../atoms/SpotlightCard";
+import { CopyButton } from "../atoms/CopyButton";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 import { showToast } from "../../utils/toast";
@@ -175,9 +176,22 @@ const Contact = () => {
 
               return (
                 <label key={input} className="flex flex-col">
-                  <span className="mb-2.5 font-medium text-[#F5F0E6]">
-                    {span}
-                  </span>
+                  <div className="mb-2.5 flex items-center justify-between gap-2">
+                    <span className="font-medium text-[#F5F0E6]">{span}</span>
+                    {input === "message" && form.message.length > 0 && (
+                      <span
+                        className={`font-mono text-[11px] transition-colors duration-200 ${
+                          form.message.trim().length >= 10
+                            ? "text-[#00CEA8]"
+                            : "text-[#E8B86D]"
+                        }`}
+                      >
+                        {form.message.trim().length >= 10
+                          ? `${form.message.length} chars · ready`
+                          : `${form.message.trim().length}/10 min`}
+                      </span>
+                    )}
+                  </div>
                   <Component
                     required
                     type={input === "email" ? "email" : "text"}
@@ -185,7 +199,7 @@ const Contact = () => {
                     value={form[`${input}`]}
                     onChange={handleChange}
                     placeholder={placeholder}
-                    className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-5 py-3.5 font-medium text-[#F5F0E6] outline-none transition placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A]"
+                    className="rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-5 py-3.5 font-medium text-[#F5F0E6] outline-none transition-all duration-200 placeholder:text-[#B8B0A4]/60 focus:border-[#FF7A1A] focus:shadow-[0_0_0_3px_rgba(255,122,26,0.12)]"
                     {...(input === "message" && { rows: 5, minLength: 10 })}
                   />
                 </label>
@@ -234,17 +248,71 @@ const Contact = () => {
                 disabled={status === "sending"}
                 data-cursor-label="Send"
                 onMouseEnter={() => playHoverTick()}
-                className={`cursor-target shadow-primary w-fit rounded-xl px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition ${
+                className={`cursor-target shadow-primary inline-flex min-w-[136px] items-center justify-center rounded-xl px-8 py-3 font-semibold text-[#09090B] shadow-md outline-none transition-colors duration-200 ${
                   status === "sending"
-                    ? "cursor-not-allowed bg-[#FF7A1A]/60"
+                    ? "cursor-not-allowed bg-[#FF7A1A]/70"
+                    : status === "success"
+                    ? "bg-[#00CEA8] shadow-[0_0_24px_rgba(0,206,168,0.28)]"
                     : "bg-[#FF7A1A] hover:bg-[#ff8f3d]"
                 }`}
               >
-                {status === "sending"
-                  ? "Sending..."
-                  : status === "success"
-                  ? "Sent ✓"
-                  : "Send"}
+                <AnimatePresence mode="wait" initial={false}>
+                  {status === "sending" ? (
+                    <motion.span
+                      key="sending"
+                      initial={disableMotionEffects ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={disableMotionEffects ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: disableMotionEffects ? 0 : 0.15 }}
+                      className="inline-flex items-center gap-2"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className={`h-3.5 w-3.5 ${
+                          disableMotionEffects ? "" : "animate-spin"
+                        }`}
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="8"
+                          cy="8"
+                          r="6"
+                          stroke="currentColor"
+                          strokeOpacity="0.28"
+                          strokeWidth="2"
+                        />
+                        <path
+                          d="M14 8a6 6 0 0 0-6-6"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                      <span>Sending...</span>
+                    </motion.span>
+                  ) : status === "success" ? (
+                    <motion.span
+                      key="success"
+                      initial={disableMotionEffects ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={disableMotionEffects ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: disableMotionEffects ? 0 : 0.15 }}
+                    >
+                      Sent ✓
+                    </motion.span>
+                  ) : (
+                    <motion.span
+                      key="idle"
+                      initial={disableMotionEffects ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={disableMotionEffects ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: disableMotionEffects ? 0 : 0.15 }}
+                    >
+                      Send
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </button>
 
               {WEB3FORMS_ACCESS_KEY ? (
@@ -264,18 +332,14 @@ const Contact = () => {
         </SpotlightCard>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <a
-            href={`mailto:${config.html.email}`}
-            data-cursor-label="Email"
-            onMouseEnter={() => playHoverTick()}
-            onClick={() => {
-              playClickChime();
-              navigator.clipboard?.writeText(config.html.email).catch(() => {});
-              showToast("Email copied to clipboard", "success");
-            }}
-            className={tileBaseClass}
-          >
-            <div className="flex min-w-0 items-center gap-3">
+          <div className={tileBaseClass}>
+            <a
+              href={`mailto:${config.html.email}`}
+              data-cursor-label="Email"
+              onMouseEnter={() => playHoverTick()}
+              onClick={() => playClickChime()}
+              className="flex min-w-0 flex-1 items-center gap-3"
+            >
               <span className="relative flex h-2.5 w-2.5 shrink-0 items-center justify-center">
                 {!disableMotionEffects && (
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FF7A1A] opacity-60" />
@@ -290,11 +354,15 @@ const Contact = () => {
                   {config.html.email}
                 </p>
               </div>
-            </div>
-            <span className="shrink-0 font-mono text-sm text-[#E8B86D] transition-transform duration-200 group-hover:translate-x-1 group-hover:text-[#FF7A1A]">
-              →
-            </span>
-          </a>
+            </a>
+            <CopyButton
+              text={config.html.email}
+              stopPropagation={true}
+              ariaLabel="Copy email address"
+              onCopied={() => showToast("Email copied to clipboard", "success")}
+              className="shrink-0 rounded-lg px-2 py-2"
+            />
+          </div>
 
           <a
             href="https://github.com/raghvendrasingh-01"

@@ -996,13 +996,27 @@ const Arena = () => {
                     setActivePlatform(tab.id);
                   }
                 }}
-                className={`cursor-target border px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors ${
+                className={`cursor-target relative overflow-hidden border px-4 py-2 font-mono text-xs font-bold uppercase tracking-[0.2em] transition-colors ${
                   active
-                    ? "border-[#FF7A1A] bg-[#FF7A1A] text-[#09090B]"
+                    ? "border-transparent text-[#09090B]"
                     : "border-[#E8B86D]/25 bg-[#121110] text-[#B8B0A4] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"
                 }`}
               >
-                {tab.label}
+                {active &&
+                  (disableMotion ? (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 z-0 border border-[#FF7A1A] bg-[#FF7A1A]"
+                    />
+                  ) : (
+                    <motion.span
+                      layoutId="arena-platform-pill"
+                      aria-hidden="true"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      className="pointer-events-none absolute inset-0 z-0 border border-[#FF7A1A] bg-[#FF7A1A]"
+                    />
+                  ))}
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}

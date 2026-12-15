@@ -110,13 +110,27 @@ const Tech = () => {
                 }
               }}
               onMouseEnter={() => playHoverTick()}
-              className={`cursor-target rounded-full border px-4 py-1.5 font-mono text-xs font-semibold tracking-wide transition-all ${
+              className={`cursor-target relative overflow-hidden rounded-full border px-4 py-1.5 font-mono text-xs font-semibold tracking-wide transition-colors ${
                 active
-                  ? "border-[#FF7A1A] bg-[#FF7A1A]/15 text-[#F5F0E6] shadow-[0_0_20px_rgba(255,122,26,0.3)]"
+                  ? "border-transparent text-[#F5F0E6]"
                   : "border-[#E8B86D]/20 bg-[#121110]/90 text-[#B8B0A4] hover:border-[#FF7A1A]/60 hover:text-[#F5F0E6]"
               }`}
             >
-              {category}
+              {active &&
+                (disableMotionEffects ? (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full border border-[#FF7A1A] bg-[#FF7A1A]/15 shadow-[0_0_20px_rgba(255,122,26,0.3)]"
+                  />
+                ) : (
+                  <motion.span
+                    layoutId="tech-category-pill"
+                    aria-hidden="true"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="pointer-events-none absolute inset-0 z-0 rounded-full border border-[#FF7A1A] bg-[#FF7A1A]/15 shadow-[0_0_20px_rgba(255,122,26,0.3)]"
+                  />
+                ))}
+              <span className="relative z-10">{category}</span>
             </button>
           );
         })}

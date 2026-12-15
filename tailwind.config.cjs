@@ -33,6 +33,15 @@ module.exports = {
       screens: {
         xs: "450px",
       },
+      keyframes: {
+        "shimmer-spin": {
+          "0%": { transform: "translate(-50%, -50%) rotate(0deg)" },
+          "100%": { transform: "translate(-50%, -50%) rotate(360deg)" },
+        },
+      },
+      animation: {
+        "shimmer-spin": "shimmer-spin 3.2s linear infinite",
+      },
     },
   },
   plugins: [],

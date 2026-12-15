@@ -102,9 +102,31 @@ const Hero = () => {
                   data-cursor-label="Arcade"
                   onMouseEnter={() => playHoverTick()}
                   onClick={() => jumpToStage("projects")}
-                  className="cursor-target rounded-full bg-[#FF7A1A] text-[#09090B] font-semibold px-4 py-1.5 text-xs shadow-[0_0_24px_rgba(255,122,26,0.35)] transition hover:bg-[#ff8f3d]"
+                  className={
+                    prefersReducedMotion
+                      ? "cursor-target inline-flex items-center justify-center rounded-full border border-[#FF7A1A] bg-[#09090B] px-4 py-1.5 text-xs font-semibold text-[#F5F0E6] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition hover:bg-[#121110] hover:shadow-[0_0_28px_rgba(255,122,26,0.45)]"
+                      : "cursor-target group relative inline-flex items-center justify-center overflow-hidden rounded-full bg-[#E8B86D]/25 p-[1.5px] shadow-[0_0_20px_rgba(255,122,26,0.24)] transition-shadow duration-300 hover:shadow-[0_0_30px_rgba(255,122,26,0.48)]"
+                  }
                 >
-                  Explore 5 Live Apps →
+                  {!prefersReducedMotion && (
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[220%] animate-shimmer-spin"
+                      style={{
+                        background:
+                          "conic-gradient(from 0deg, transparent 0deg 250deg, #FF7A1A 295deg, #E8B86D 335deg, transparent 360deg)",
+                      }}
+                    />
+                  )}
+                  <span
+                    className={
+                      prefersReducedMotion
+                        ? "inline-flex items-center gap-1.5"
+                        : "relative z-10 inline-flex items-center gap-1.5 rounded-full bg-[#09090B] px-4 py-1.5 text-xs font-semibold text-[#F5F0E6] transition-colors duration-200 group-hover:bg-[#121110]"
+                    }
+                  >
+                    Explore 5 Live Apps →
+                  </span>
                 </button>
 
                 <button

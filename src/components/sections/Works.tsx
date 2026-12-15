@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { SectionWrapper } from "../../hoc";
@@ -7,6 +7,7 @@ import { fadeIn } from "../../utils/motion";
 import { config } from "../../constants/config";
 import { Header } from "../atoms/Header";
 import { SpotlightCard } from "../atoms/SpotlightCard";
+import { CopyButton } from "../atoms/CopyButton";
 import type { TProject, TProjectCategory } from "../../types";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
@@ -499,25 +500,10 @@ const ArchitectureModal = ({
   onLaunch: (route: string) => void;
 }) => {
   const [activeLayer, setActiveLayer] = useState<string | null>(null);
-  const [copiedUrl, setCopiedUrl] = useState(false);
-  const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     setActiveLayer(null);
-    setCopiedUrl(false);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-      copyTimerRef.current = null;
-    }
   }, [project]);
-
-  useEffect(() => {
-    return () => {
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!project) return;
@@ -532,22 +518,6 @@ const ArchitectureModal = ({
       document.body.style.overflow = prevOverflow;
     };
   }, [project, onClose]);
-
-  const handleCopyUrl = () => {
-    if (!project) return;
-    const url = project.liveUrl;
-    navigator.clipboard?.writeText(url).catch(() => {});
-    showToast("Project URL copied to clipboard", "success");
-    playClickChime();
-    setCopiedUrl(true);
-    if (copyTimerRef.current !== null) {
-      window.clearTimeout(copyTimerRef.current);
-    }
-    copyTimerRef.current = window.setTimeout(() => {
-      setCopiedUrl(false);
-      copyTimerRef.current = null;
-    }, 1800);
-  };
 
   return (
     <AnimatePresence>
@@ -703,18 +673,14 @@ const ArchitectureModal = ({
             </div>
 
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E8B86D]/20 pt-4">
-              <button
-                type="button"
-                data-cursor-label="Copy"
-                onClick={handleCopyUrl}
-                className={`cursor-target rounded-xl border px-4 py-2 font-mono text-xs font-semibold transition ${
-                  copiedUrl
-                    ? "border-[#00CEA8]/60 bg-[#00CEA8]/15 text-[#00CEA8]"
-                    : "border-[#E8B86D]/25 bg-[#1A1816] text-[#E8B86D] hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
-                }`}
-              >
-                {copiedUrl ? "Copied ✓" : "Copy Live URL"}
-              </button>
+              <CopyButton
+                text={project.liveUrl}
+                idleLabel="Copy URL"
+                copiedLabel="Copied ✓"
+                ariaLabel="Copy project live URL"
+                onCopied={() => showToast("Project URL copied to clipboard", "success")}
+                className="px-4 py-2"
+              />
 
               <div className="flex flex-wrap items-center gap-3">
                 <button

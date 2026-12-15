@@ -73,7 +73,7 @@ const Navbar = () => {
         >
           <img src={logo} alt="logo" className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
           <p className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]">
-            {config.html.title}
+            {config.html.fullName}
           </p>
         </Link>
 

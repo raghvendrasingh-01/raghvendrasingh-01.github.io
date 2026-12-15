@@ -50,7 +50,7 @@ const Contact = () => {
   ) => {
     if (e === undefined) return;
     const { name, value } = e.target;
-    setForm({ ...form, [name]: value });
+    setForm((prev) => ({ ...prev, [name]: value }));
     if (status === "error") {
       setStatus("idle");
       setStatusMessage("");
@@ -119,6 +119,7 @@ const Contact = () => {
           email: trimmedEmail,
           message: trimmedMessage,
           to_email: config.html.email,
+          botcheck: new FormData(e.currentTarget).get("botcheck") === "on",
         }),
       });
 
@@ -169,6 +170,13 @@ const Contact = () => {
             onSubmit={handleSubmit}
             className="mt-8 flex flex-col gap-5"
           >
+            <input
+              type="checkbox"
+              name="botcheck"
+              className="hidden"
+              tabIndex={-1}
+              autoComplete="off"
+            />
             {Object.keys(config.contact.form).map((input) => {
               const { span, placeholder } =
                 config.contact.form[input as keyof typeof config.contact.form];

@@ -40,7 +40,7 @@ type TConfig = {
 
 export const config: TConfig = {
   html: {
-    title: "Raghvendra Singh",
+    title: "Raghvendra Singh — Full-Stack & AI Engineer",
     fullName: "Raghvendra Singh",
     email: "raghvendrasingh1811@gmail.com",
     resumeUrl: "/resume.pdf",

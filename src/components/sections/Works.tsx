@@ -16,7 +16,7 @@ import { showToast } from "../../utils/toast";
 const CATEGORIES: (TProjectCategory | "All")[] = [
   "All",
   "AI / ML",
-  "Interactive 3D",
+  "Interactive UI",
   "Productivity",
 ];
 

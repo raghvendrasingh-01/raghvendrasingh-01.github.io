@@ -4,7 +4,7 @@ export type TCommonProps = {
   icon?: string;
 };
 
-export type TProjectCategory = "AI / ML" | "Interactive 3D" | "Productivity";
+export type TProjectCategory = "AI / ML" | "Interactive UI" | "Productivity";
 
 export type TProjectArchitecture = {
   problem: string;

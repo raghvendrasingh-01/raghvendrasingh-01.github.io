@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: "arena-sync"
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: ubuntu-latest
@@ -419,5 +423,6 @@ jobs:
           if ! git diff --quiet public/data/arena-stats.json; then
             git add public/data/arena-stats.json
             git commit -m "chore(arena): sync daily stats"
+            git pull --rebase origin main
             git push
           fi

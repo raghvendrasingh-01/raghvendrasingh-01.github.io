@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-18T05:41:29.655Z",
+  "updatedAt": "2026-12-19T05:30:28.577Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 211,
-    "easy": 127,
-    "medium": 68,
-    "hard": 16,
+    "totalSolved": 215,
+    "easy": 128,
+    "medium": 70,
+    "hard": 17,
     "contests": 1,
     "rating": 1560,
     "ratingHistory": [
@@ -210,7 +210,8 @@
       "2026-12-13": 6,
       "2026-12-15": 5,
       "2026-12-16": 3,
-      "2026-12-17": 2
+      "2026-12-17": 2,
+      "2026-12-18": 31
     }
   },
   "codeforces": {
@@ -285,36 +286,37 @@
       "2026-12-14": 5,
       "2026-12-15": 4,
       "2026-12-16": 6,
-      "2026-12-17": 7
+      "2026-12-17": 7,
+      "2026-12-18": 2
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 647,
-    "publicRepos": 14,
+    "totalContributions": 680,
+    "publicRepos": 15,
     "totalStars": 47,
     "followers": 8,
     "topLanguages": [
       {
         "name": "TypeScript",
         "count": 5,
-        "percentage": 50
+        "percentage": 45
       },
       {
         "name": "C++",
         "count": 2,
-        "percentage": 20
+        "percentage": 18
       },
       {
         "name": "Java",
         "count": 1,
-        "percentage": 10
+        "percentage": 9
       },
       {
         "name": "C",
         "count": 1,
-        "percentage": 10
+        "percentage": 9
       }
     ],
     "calendar": {
@@ -422,7 +424,9 @@
       "2026-12-14": 1,
       "2026-12-15": 17,
       "2026-12-16": 9,
-      "2026-12-17": 3
+      "2026-12-17": 3,
+      "2026-12-18": 32,
+      "2026-12-19": 1
     }
   }
 }

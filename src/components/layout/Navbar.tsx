@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import { styles } from "../../constants/styles";
 import { liveApps, navLinks } from "../../constants";
-import { logo, menu, close } from "../../assets";
+import { menu, close } from "../../assets";
 import { config } from "../../constants/config";
 import {
   PORTFOLIO_STAGES,
@@ -71,7 +71,11 @@ const Navbar = () => {
             jumpToStage("hero");
           }}
         >
-          <img src={logo} alt="logo" className="h-8 w-8 object-contain sm:h-9 sm:w-9" />
+          <img
+            src="/straw-hat.webp"
+            alt="Luffy Straw Hat"
+            className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_0_8px_rgba(255,122,26,0.35)] transition-transform duration-200 hover:scale-105"
+          />
           <p className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]">
             {config.html.fullName}
           </p>

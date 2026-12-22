@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-21T05:58:06.079Z",
+  "updatedAt": "2026-12-22T06:52:55.994Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 222,
-    "easy": 129,
-    "medium": 75,
-    "hard": 18,
+    "totalSolved": 226,
+    "easy": 131,
+    "medium": 76,
+    "hard": 19,
     "contests": 1,
     "rating": 1560,
     "ratingHistory": [
@@ -213,7 +213,8 @@
       "2026-12-17": 2,
       "2026-12-18": 31,
       "2026-12-19": 8,
-      "2026-12-20": 13
+      "2026-12-20": 13,
+      "2026-12-21": 14
     }
   },
   "codeforces": {
@@ -222,10 +223,10 @@
     "rankTitle": "Newbie",
     "rating": 425,
     "maxRating": 425,
-    "totalSolved": 104,
+    "totalSolved": 106,
     "contests": 1,
     "difficultyBuckets": {
-      "low": 103,
+      "low": 105,
       "mid": 1,
       "high": 0
     },
@@ -291,13 +292,14 @@
       "2026-12-17": 7,
       "2026-12-18": 2,
       "2026-12-19": 7,
-      "2026-12-20": 5
+      "2026-12-20": 5,
+      "2026-12-21": 7
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 681,
+    "totalContributions": 711,
     "publicRepos": 15,
     "totalStars": 47,
     "followers": 8,
@@ -309,16 +311,16 @@
       },
       {
         "name": "C++",
-        "count": 2,
-        "percentage": 18
+        "count": 3,
+        "percentage": 27
       },
       {
-        "name": "Java",
+        "name": "C",
         "count": 1,
         "percentage": 9
       },
       {
-        "name": "C",
+        "name": "Python",
         "count": 1,
         "percentage": 9
       }
@@ -428,7 +430,9 @@
       "2026-12-17": 3,
       "2026-12-18": 32,
       "2026-12-19": 14,
-      "2026-12-20": 19
+      "2026-12-20": 19,
+      "2026-12-21": 20,
+      "2026-12-22": 10
     }
   }
 }

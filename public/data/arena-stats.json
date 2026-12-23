@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-22T06:52:55.994Z",
+  "updatedAt": "2026-12-23T06:20:43.175Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 226,
-    "easy": 131,
-    "medium": 76,
+    "totalSolved": 230,
+    "easy": 132,
+    "medium": 79,
     "hard": 19,
     "contests": 1,
     "rating": 1560,
@@ -214,19 +214,20 @@
       "2026-12-18": 31,
       "2026-12-19": 8,
       "2026-12-20": 13,
-      "2026-12-21": 14
+      "2026-12-21": 14,
+      "2026-12-22": 22
     }
   },
   "codeforces": {
     "handle": "raghvendrasingh_01",
     "profileUrl": "https://codeforces.com/profile/raghvendrasingh_01",
     "rankTitle": "Newbie",
-    "rating": 425,
-    "maxRating": 425,
-    "totalSolved": 106,
-    "contests": 1,
+    "rating": 831,
+    "maxRating": 831,
+    "totalSolved": 112,
+    "contests": 2,
     "difficultyBuckets": {
-      "low": 105,
+      "low": 111,
       "mid": 1,
       "high": 0
     },
@@ -235,6 +236,11 @@
         "contestName": "Order Capital Round 2 (Codeforces Round 1104, Div. 1 + Div. 2)",
         "rating": 425,
         "timestamp": 1781804100
+      },
+      {
+        "contestName": "Codeforces Round 1142 (Div. 3)",
+        "rating": 831,
+        "timestamp": 1797960900
       }
     ],
     "calendar": {
@@ -293,14 +299,15 @@
       "2026-12-18": 2,
       "2026-12-19": 7,
       "2026-12-20": 5,
-      "2026-12-21": 7
+      "2026-12-21": 7,
+      "2026-12-22": 6
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 711,
-    "publicRepos": 15,
+    "totalContributions": 737,
+    "publicRepos": 16,
     "totalStars": 47,
     "followers": 8,
     "topLanguages": [
@@ -432,7 +439,8 @@
       "2026-12-19": 14,
       "2026-12-20": 19,
       "2026-12-21": 20,
-      "2026-12-22": 10
+      "2026-12-22": 30,
+      "2026-12-23": 6
     }
   }
 }

@@ -1024,7 +1024,7 @@ const Arena = () => {
         <div className="flex shrink-0 items-center gap-3 self-start lg:self-end lg:pb-1">
           <span className="h-[1px] w-8 bg-[#FF7A1A]" />
           <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#B8B0A4]">
-            {combinedSolved}+ PROBLEMS · {combinedContests} CONTESTS
+            {combinedSolved}+ PROBLEMS (LC {arenaData.leetcode.totalSolved} + CF {arenaData.codeforces.totalSolved}) · {combinedContests} CONTESTS
           </span>
         </div>
       </div>

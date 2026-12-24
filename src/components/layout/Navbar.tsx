@@ -65,7 +65,11 @@ const Navbar = () => {
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
         <Link
           to="/"
-          className="cursor-target flex shrink-0 items-center gap-2"
+          className={`cursor-target -mx-3 flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 transition-all duration-300 ${
+            scrolled
+              ? "bg-[#121110]/85 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md"
+              : "bg-transparent"
+          }`}
           onClick={() => {
             playClickChime();
             jumpToStage("hero");

@@ -1,6 +1,6 @@
 let audioCtx: AudioContext | null = null;
 let noiseBuffer: AudioBuffer | null = null;
-let enabled = true;
+let enabled = false;
 let lastTickAt = 0;
 let lastCrumpleAt = 0;
 let userInteracted = false;

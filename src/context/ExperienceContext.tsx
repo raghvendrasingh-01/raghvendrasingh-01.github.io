@@ -71,7 +71,7 @@ const fallbackScrollRef: MutableRefObject<ScrollMetrics> = {
 const ExperienceControlsContext = createContext<
   Omit<ExperienceContextValue, "activeStage" | "singularityMode">
 >({
-  soundEnabled: true,
+  soundEnabled: false,
   toggleSound: () => {},
   prefersReducedMotion: false,
   isMobile: false,
@@ -89,7 +89,7 @@ const ExperienceControlsContext = createContext<
 const ExperienceSingularityContext = createContext<SingularityMode>("black");
 
 const ExperienceContext = createContext<ExperienceContextValue>({
-  soundEnabled: true,
+  soundEnabled: false,
   toggleSound: () => {},
   prefersReducedMotion: false,
   isMobile: false,
@@ -115,7 +115,7 @@ export const useSingularityMode = () =>
 export const useExperience = () => useContext(ExperienceContext);
 
 export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
-  const [soundEnabledState, setSoundEnabledState] = useState(true);
+  const [soundEnabledState, setSoundEnabledState] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches

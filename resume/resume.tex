@@ -1,0 +1,130 @@
+\documentclass[a4paper,10pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[left=0.48in,right=0.48in,top=0.42in,bottom=0.40in]{geometry}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\input{stats.tex}
+
+\pagestyle{empty}
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\tolerance=1500
+\emergencystretch=1.5em
+
+\titleformat{\section}{\bfseries\raggedright\large}{}{0em}{}[\color{black}\titlerule\vspace{1.5pt}]
+\titlespacing*{\section}{0pt}{10pt}{3pt}
+
+\newcommand{\resumeItem}[1]{\item{#1\vspace{-1pt}}}
+
+\newcommand{\resumeSubheading}[4]{\vspace{0pt}\item\begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}\textbf{#1} & \textit{#2} \\ #3 & \textit{#4} \\\end{tabular*}\vspace{-4pt}}
+
+\newcommand{\resumeProjectHeading}[2]{\vspace{0pt}\item\begin{tabular*}{1.0\textwidth}{l@{\extracolsep{\fill}}r}#1 & #2 \\\end{tabular*}\vspace{-4pt}}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0in,label={},itemsep=3pt,topsep=0pt,parsep=0pt]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}\vspace{-2pt}}
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=0.17in,label={$\bullet$},itemsep=1.5pt,topsep=2pt,parsep=0pt]}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-1pt}}
+
+\begin{document}
+
+\begin{center}
+  {\Huge\bfseries Raghvendra Singh} \\ \vspace{3pt}
+  \href{tel:+918869876314}{+918869876314} $\,|\,$
+  \href{mailto:raghvendrasingh1811@gmail.com}{raghvendrasingh1811@gmail.com} $\,|\,$
+  Mainpuri, Uttar Pradesh \\ \vspace{2pt}
+  \href{https://raghvendrasingh-01.github.io/}{Portfolio} $\,|\,$
+  \href{https://github.com/raghvendrasingh-01}{GitHub} $\,|\,$
+  \href{https://www.linkedin.com/in/raghvendra-singh-480ab536b/}{LinkedIn} $\,|\,$
+  \href{https://leetcode.com/u/raghvendrasingh-01/}{LeetCode} $\,|\,$
+  \href{https://codeforces.com/profile/raghvendrasingh_01}{Codeforces}
+\end{center}
+\vspace{-8pt}
+
+\section{EDUCATION}
+\resumeSubHeadingListStart
+  \resumeSubheading
+    {Bachelor of Technology in Computer Science and Engineering}{2025--Present}
+    {International Institute of Information Technology, Bhubaneswar, Odisha}{CGPA: 9.41}
+  \resumeSubheading
+    {Class XII (CISCE)}{2024}
+    {St. Thomas Senior Secondary School, Mainpuri, Uttar Pradesh}{Percentage: 96.25\%}
+\resumeSubHeadingListEnd
+
+\section{OPEN SOURCE CONTRIBUTIONS}
+\resumeSubHeadingListStart
+  \resumeProjectHeading
+    {\textbf{Learning Unlimited --- ESP-Website} $|$ \textit{Django, Python, PostgreSQL, Docker, Pytest}}
+    {\href{https://github.com/learning-unlimited/ESP-Website/pulls/raghvendrasingh-01}{Merged PRs}}
+  \resumeItemListStart
+    \resumeItem{Shipped \textbf{4 merged PRs} (\#6113, \#6358, \#6375, \#6395) to a production Django/Python platform, fixing UTF-8 charset handling for printable nametags, unbalanced HTML in registration catalog rendering, and dynamic school-year form validation.}
+    \resumeItem{Added targeted unit and regression test suites (including Stripe settings caching and profile registration edge cases), verified locally with Docker pytest and flake8.}
+  \resumeItemListEnd
+
+  \resumeProjectHeading
+    {\textbf{Oppia} $|$ \textit{Python, Backend Validation, Unit Testing}}
+    {\href{https://github.com/oppia/oppia}{GitHub}}
+  \resumeItemListStart
+    \resumeItem{Active open-source contributor working on backend data-validation jobs (BlogAuthorDetailsModelValidationJob, Issue \#21869) with comprehensive backend unit test coverage.}
+  \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{PROJECTS}
+\resumeSubHeadingListStart
+  \resumeProjectHeading
+    {\textbf{Interactive 3D Spatial Portfolio} $|$ \textit{React, TypeScript, Three.js, React Three Fiber, Tailwind CSS}}
+    {\href{https://raghvendrasingh-01.github.io/}{Live} $\,|\,$ \href{https://github.com/raghvendrasingh-01/raghvendrasingh-01.github.io}{GitHub}}
+  \resumeItemListStart
+    \resumeItem{Engineered an interactive 3D desktop OS portfolio with custom WebGL/Three.js scenes, scroll-choreographed transitions, and a zero-WebGL Classic View fallback.}
+    \resumeItem{Automated daily LeetCode and Codeforces telemetry sync via GitHub Actions to display live problem counts, contest ratings, and activity heatmaps.}
+  \resumeItemListEnd
+
+  \resumeProjectHeading
+    {\textbf{CodeForge --- Modal Terminal Text Editor} $|$ \textit{C++17, POSIX Termios, Systems Programming}}
+    {\href{https://github.com/raghvendrasingh-01/CodeForge}{GitHub}}
+  \resumeItemListStart
+    \resumeItem{Built a Vim-inspired modal terminal text editor in modern C++17 operating in raw POSIX TTY mode with a custom decode--apply--render event loop.}
+    \resumeItem{Designed modular buffer, viewport, and command-mode abstractions for low-latency terminal editing with zero external UI frameworks.}
+  \resumeItemListEnd
+
+  \resumeProjectHeading
+    {\textbf{AI Resume Screening System} $|$ \textit{FastAPI, React, Python, NLP, RAG, PostgreSQL}}
+    {\href{https://resume-screening-system-omega.vercel.app/}{Live} $\,|\,$ \href{https://github.com/raghvendrasingh-01/resume-screening-system}{GitHub}}
+  \resumeItemListStart
+    \resumeItem{Engineered an AI resume screening and career-coaching platform using transformer embeddings for semantic resume--JD matching (87\% semantic match accuracy) and ATS scoring.}
+    \resumeItem{Built a multi-model RAG feedback pipeline with a responsive React frontend and scalable FastAPI + PostgreSQL backend.}
+  \resumeItemListEnd
+
+  \resumeProjectHeading
+    {\textbf{KeyPulse --- Adaptive Typing Studio} $|$ \textit{React 18, TypeScript, Framer Motion, Web Audio API}}
+    {\href{https://typing-speed-test-gilt-omega.vercel.app/}{Live} $\,|\,$ \href{https://github.com/raghvendrasingh-01/typing-speed-test}{GitHub}}
+  \resumeItemListStart
+    \resumeItem{Created an editorial adaptive typing studio with real-time WPM/accuracy telemetry, synthesized Web Audio mechanical switch acoustics, and 7 custom console themes.}
+  \resumeItemListEnd
+\resumeSubHeadingListEnd
+
+\section{COMPETITIVE PROGRAMMING}
+\resumeItemListStart
+  \resumeItem{Solved \textbf{\totalSolved+ algorithmic problems} across competitive programming platforms: \textbf{\lcSolved{} on LeetCode} (\lcRating{} contest rating, 100 Days badge, \lcSubmissions+ submissions) and \textbf{\cfSolved{} on Codeforces}.}
+  \resumeItem{Maintain a structured public solutions repository (LeetCode-Journey) covering dynamic programming, graphs, trees, and greedy algorithms in C++ and Java.}
+\resumeItemListEnd
+
+\section{TECHNICAL SKILLS}
+\vspace{1pt}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries}l@{\hspace{12pt}}X@{}}
+  Languages: & C++17, Python, TypeScript, JavaScript, Java, C, SQL \\[2pt]
+  Frontend: & React.js, Next.js, Three.js, Tailwind CSS, Framer Motion, HTML5, CSS3 \\[2pt]
+  Backend \& Frameworks: & FastAPI, Django, Node.js, Express.js, REST APIs \\[2pt]
+  AI \& ML: & RAG, LLMs, NLP, Sentence Transformers, Scikit-learn, Pandas, NumPy \\[2pt]
+  Databases \& Tools: & PostgreSQL, Supabase, Git, GitHub, Docker, Linux, Pytest, Vercel \\
+\end{tabularx}
+
+\end{document}

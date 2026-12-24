@@ -408,6 +408,34 @@ const About = () => {
             <RollingCounter value={96.25} decimals={2} suffix="%" />
           </span>
         </div>
+
+        <a
+          href="https://github.com/learning-unlimited/ESP-Website/pulls/raghvendrasingh-01"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-cursor-label="PRs"
+          onMouseEnter={() => playHoverTick()}
+          onClick={() => playClickChime()}
+          className="cursor-target group flex flex-col justify-between gap-3 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5 transition-colors hover:border-[#FF7A1A]/60 sm:flex-row sm:items-center md:col-span-2"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 bg-[#00CEA8]" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
+                OPEN SOURCE // ACTIVE CONTRIBUTOR
+              </span>
+            </div>
+            <div className="font-display mt-1.5 text-base font-bold text-[#F5F0E6]">
+              Open Source — ESP-Website (Learning Unlimited): 4 merged PRs (#6113, #6358, #6375, #6395) · active contributor
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+              UTF-8 charset fix for printable nametags and Django/Python fixes
+            </div>
+          </div>
+          <span className="shrink-0 self-start border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D] transition-colors group-hover:border-[#FF7A1A] group-hover:text-[#F5F0E6] sm:self-center">
+            View PRs ↗
+          </span>
+        </a>
       </div>
 
       <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

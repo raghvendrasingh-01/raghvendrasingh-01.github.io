@@ -55,7 +55,11 @@ const Hero = () => {
                 transformOrigin: "center center",
                 pointerEvents: stagePointerEvents,
               }
-            : undefined
+            : {
+                opacity: 1,
+                scale: 1,
+                pointerEvents: "auto",
+              }
         }
         className={
           spatialPinned
@@ -67,7 +71,7 @@ const Hero = () => {
           style={
             spatialPinned
               ? { opacity: copyOpacity, scale: copyScale }
-              : undefined
+              : { opacity: 1, scale: 1 }
           }
           className={`pointer-events-none absolute inset-0 top-[76px] z-20 mx-auto max-w-7xl ${styles.paddingX} flex flex-row items-start gap-4 transition-all duration-300 sm:top-[82px] sm:gap-5`}
         >
@@ -168,7 +172,7 @@ const Hero = () => {
         <ComputersCanvas />
 
         <motion.div
-          style={spatialPinned ? { opacity: scrollHintOpacity } : undefined}
+          style={spatialPinned ? { opacity: scrollHintOpacity } : { opacity: 1 }}
           className={`pointer-events-none absolute bottom-5 z-20 hidden w-full items-center justify-center transition-opacity duration-300 sm:flex ${
             screenFocused ? "opacity-0" : "opacity-100"
           }`}

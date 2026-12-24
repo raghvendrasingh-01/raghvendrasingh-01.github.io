@@ -58,7 +58,7 @@ const SATELLITES: SatelliteSpec[] = [
   {
     id: "apps",
     label: "Live Apps",
-    sublabel: "6 Deployed Systems",
+    sublabel: "5 Deployed Systems",
     color: "#38bdf8",
     radius: 3.55,
     speed: 0.3,

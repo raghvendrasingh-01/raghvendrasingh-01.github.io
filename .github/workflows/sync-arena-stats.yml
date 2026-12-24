@@ -416,12 +416,38 @@ jobs:
           }
           EOF
 
+      - name: Update resume stats macros
+        id: resume_stats
+        run: node scripts/update-resume-stats.mjs
+
+      - name: Compile resume PDF
+        if: steps.resume_stats.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        uses: xu-cheng/latex-action@v3
+        with:
+          root_file: resume.tex
+          working_directory: resume
+          args: -interaction=nonstopmode -halt-on-error
+
+      - name: Verify resume page count and publish
+        if: steps.resume_stats.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+        run: |
+          if ! command -v pdfinfo >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y poppler-utils
+          fi
+          PAGES=$(pdfinfo resume/resume.pdf | awk '/^Pages:/ {print $2}')
+          echo "Compiled resume page count: $PAGES"
+          if [ "$PAGES" != "1" ]; then
+            echo "Error: resume/resume.pdf has $PAGES pages (expected strictly 1)." >&2
+            exit 1
+          fi
+          cp resume/resume.pdf public/resume.pdf
+
       - name: Commit and push updated stats
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet public/data/arena-stats.json; then
-            git add public/data/arena-stats.json
+          if ! git diff --quiet public/data/arena-stats.json resume/stats.tex public/resume.pdf; then
+            git add public/data/arena-stats.json resume/stats.tex public/resume.pdf
             git commit -m "chore(arena): sync daily stats"
             git fetch origin main
             git rebase -X theirs origin/main

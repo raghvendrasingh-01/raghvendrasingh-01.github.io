@@ -37,7 +37,7 @@ const Tech = () => {
   const { classicView, prefersReducedMotion, jumpToStage } =
     useExperienceControls();
   const [selectedTech, setSelectedTech] = useState<TTechnology>(
-    technologies.find((t) => t.name === "Three JS") || technologies[0]
+    technologies.find((t) => t.name === "React JS") || technologies[0]
   );
   const [hoveredTech, setHoveredTech] = useState<TTechnology | null>(null);
   const [activeCategory, setActiveCategory] = useState<TTechCategory | "All">(
@@ -381,27 +381,27 @@ const Tech = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            const three = technologies.find(
-                              (t) => t.name === "Three JS"
-                            );
-                            if (three) setSelectedTech(three);
-                          }}
-                          className="cursor-target font-mono font-semibold text-[#FF7A1A] underline"
-                        >
-                          Three JS
-                        </button>{" "}
-                        or{" "}
-                        <button
-                          type="button"
-                          onClick={() => {
                             const react = technologies.find(
                               (t) => t.name === "React JS"
                             );
                             if (react) setSelectedTech(react);
                           }}
-                          className="cursor-target font-mono font-semibold text-[#E8B86D] underline"
+                          className="cursor-target font-mono font-semibold text-[#FF7A1A] underline"
                         >
                           React JS
+                        </button>{" "}
+                        or{" "}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const ts = technologies.find(
+                              (t) => t.name === "TypeScript"
+                            );
+                            if (ts) setSelectedTech(ts);
+                          }}
+                          className="cursor-target font-mono font-semibold text-[#E8B86D] underline"
+                        >
+                          TypeScript
                         </button>{" "}
                         to jump directly into live apps.
                       </div>

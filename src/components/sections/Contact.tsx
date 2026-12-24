@@ -340,7 +340,7 @@ const Contact = () => {
         </SpotlightCard>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className={tileBaseClass}>
+          <div className={`${tileBaseClass} sm:col-span-2`}>
             <a
               href={`mailto:${config.html.email}`}
               data-cursor-label="Email"
@@ -460,7 +460,7 @@ const Contact = () => {
             data-cursor-label="Resume"
             onMouseEnter={() => playHoverTick()}
             onClick={() => playClickChime()}
-            className={`${tileBaseClass} sm:col-span-2`}
+            className={tileBaseClass}
           >
             <div className="flex min-w-0 items-center gap-3">
               <span className="h-2 w-2 shrink-0 rounded-full bg-[#E8B86D]" />

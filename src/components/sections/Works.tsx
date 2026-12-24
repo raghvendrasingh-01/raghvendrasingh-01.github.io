@@ -45,9 +45,9 @@ const ProjectPreview = ({ project }: { project: TProject }) => {
                 key={row.label}
                 className="rounded-lg border border-[#E8B86D]/20 bg-[#09090B]/60 px-2.5 py-1.5"
               >
-                <div className="flex items-center justify-between text-[10px]">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
                   <span className="truncate font-medium text-[#F5F0E6]">{row.label}</span>
-                  <span className="font-mono font-semibold" style={{ color: row.color }}>
+                  <span className="shrink-0 whitespace-nowrap font-mono font-semibold" style={{ color: row.color }}>
                     {row.risk}
                   </span>
                 </div>
@@ -234,7 +234,11 @@ const ProjectActions = ({
     project.sourceCodeLink || project.architecture.repoLink || GITHUB_BASE_URL;
 
   return (
-    <div className="mt-5 flex flex-wrap items-center gap-1.5 border-t border-[#E8B86D]/20 pt-4">
+    <div
+      className={`mt-5 flex items-center gap-1.5 border-t border-[#E8B86D]/20 pt-4 ${
+        compact ? "flex-wrap" : "flex-wrap xl:flex-nowrap"
+      }`}
+    >
       <a
         href={project.liveUrl}
         target="_blank"
@@ -246,7 +250,7 @@ const ProjectActions = ({
           onLaunch(project.liveUrl);
         }}
         className={`cursor-target flex items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-[#FF7A1A] font-semibold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.28)] transition-all hover:bg-[#ff8f3d] active:scale-[0.98] ${
-          compact ? "flex-1 px-2.5 py-2 text-[11px]" : "flex-1 px-3 py-2 text-[11px]"
+          compact ? "flex-1 px-2.5 py-2 text-[11px]" : "min-w-0 flex-1 px-2 py-2 text-[10.5px]"
         }`}
       >
         <span>Launch Live</span>
@@ -272,7 +276,9 @@ const ProjectActions = ({
           playClickChime();
           onInspect(project);
         }}
-        className="cursor-target whitespace-nowrap rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] px-2.5 py-2 font-mono text-[11px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
+        className={`cursor-target whitespace-nowrap rounded-xl border border-[#E8B86D]/25 bg-[#1A1816] py-2 font-mono font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A] ${
+          compact ? "px-2.5 text-[11px]" : "px-2 text-[10.5px]"
+        }`}
       >
         Architecture
       </button>
@@ -283,7 +289,9 @@ const ProjectActions = ({
         rel="noopener noreferrer"
         data-cursor-label="GitHub"
         onClick={() => playClickChime()}
-        className="cursor-target whitespace-nowrap rounded-xl border border-[#F5F0E6]/15 bg-[#121110] px-2.5 py-2 font-mono text-[11px] font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+        className={`cursor-target whitespace-nowrap rounded-xl border border-[#F5F0E6]/15 bg-[#121110] py-2 font-mono font-semibold text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6] ${
+          compact ? "px-2.5 text-[11px]" : "px-2 text-[10.5px]"
+        }`}
       >
         GitHub
       </a>
@@ -325,12 +333,12 @@ const ProjectBentoCard = ({
         }}
       >
         {isSplit ? (
-          <div className="relative z-10 flex h-full flex-col gap-5 lg:flex-row">
-            <div className="relative min-h-[210px] overflow-hidden rounded-xl border border-[#E8B86D]/20 lg:min-h-[260px] lg:w-[48%] lg:shrink-0">
+          <div className="relative z-10 flex h-full flex-col gap-4 lg:flex-row">
+            <div className="relative min-h-[210px] overflow-hidden rounded-xl border border-[#E8B86D]/20 lg:min-h-[260px] lg:w-[46%] lg:shrink-0">
               <ProjectPreview project={project} />
             </div>
 
-            <div className="flex flex-1 flex-col justify-between">
+            <div className="flex min-w-0 flex-1 flex-col justify-between">
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#FF7A1A]">

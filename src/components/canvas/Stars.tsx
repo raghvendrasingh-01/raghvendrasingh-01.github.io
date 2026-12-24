@@ -927,6 +927,22 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
     return () => observer.disconnect();
   }, [isMobile]);
 
+  if (reducedMotion) {
+    return (
+      <div
+        aria-hidden="true"
+        className={
+          className ||
+          "pointer-events-none fixed inset-0 z-0 h-screen w-screen"
+        }
+        style={{
+          background:
+            "radial-gradient(ellipse 72% 48% at 50% 18%, rgba(255, 122, 26, 0.11), rgba(232, 184, 109, 0.04) 42%, rgba(9, 9, 11, 0) 72%), #09090B",
+        }}
+      />
+    );
+  }
+
   if (mode === "tunnel") {
     const pauseTunnel = reducedMotion || screenFocused || (isMobile && heroVisible);
     return (

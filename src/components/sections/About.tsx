@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { services } from "../../constants";
 import { SectionWrapper } from "../../hoc";
 import { fadeIn } from "../../utils/motion";
-import { config } from "../../constants/config";
+import { CGPA, config } from "../../constants/config";
 import { Header } from "../atoms/Header";
 import { RollingCounter } from "../atoms/RollingCounter";
 import { playClickChime, playHoverTick } from "../../utils/sound";
@@ -126,6 +126,7 @@ const ServiceCard: React.FC<IServiceCard> = ({
           }}
         >
           <div
+            aria-hidden={flipped}
             data-snapshot-hidden={flipped ? "true" : undefined}
             className="absolute inset-0 isolate flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E8B86D]/20 bg-[#121110]/95 p-6 transition-colors duration-300 group-hover:border-[#FF7A1A]/65"
             style={{
@@ -183,6 +184,7 @@ const ServiceCard: React.FC<IServiceCard> = ({
           </div>
 
           <div
+            aria-hidden={!flipped}
             data-snapshot-hidden={!flipped ? "true" : undefined}
             className="absolute inset-0 isolate flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#FF7A1A]/65 bg-[#121110]/95 p-6"
             style={{
@@ -369,10 +371,10 @@ const About = () => {
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2">
-        <div className="flex items-start justify-between gap-4 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 bg-[#FF7A1A]" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF7A1A]" />
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
                 EDUCATION // 2025 – PRESENT
               </span>
@@ -384,15 +386,15 @@ const About = () => {
               IIIT Bhubaneswar
             </div>
           </div>
-          <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
-            CGPA: <RollingCounter value={9.42} decimals={2} />
+          <span className="shrink-0 rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
+            CGPA: <RollingCounter value={Number(CGPA)} decimals={2} />
           </span>
         </div>
 
-        <div className="flex items-start justify-between gap-4 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
+        <div className="flex items-start justify-between gap-4 rounded-xl border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 bg-[#FF7A1A]" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF7A1A]" />
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
                 MILESTONE // 2024
               </span>
@@ -404,7 +406,7 @@ const About = () => {
               St. Thomas Senior Secondary School
             </div>
           </div>
-          <span className="shrink-0 border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
+          <span className="shrink-0 rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D]">
             <RollingCounter value={96.25} decimals={2} suffix="%" />
           </span>
         </div>
@@ -416,23 +418,51 @@ const About = () => {
           data-cursor-label="PRs"
           onMouseEnter={() => playHoverTick()}
           onClick={() => playClickChime()}
-          className="cursor-target group flex flex-col justify-between gap-3 border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5 transition-colors hover:border-[#FF7A1A]/60 sm:flex-row sm:items-center md:col-span-2"
+          className="cursor-target group flex flex-col justify-between gap-3 rounded-xl border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5 transition-colors hover:border-[#FF7A1A]/60 sm:flex-row sm:items-center"
         >
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="h-1.5 w-1.5 shrink-0 bg-[#00CEA8]" />
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00CEA8]" />
               <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
-                OPEN SOURCE // ACTIVE CONTRIBUTOR
+                OPEN SOURCE // ESP-WEBSITE
               </span>
             </div>
             <div className="font-display mt-1.5 text-base font-bold text-[#F5F0E6]">
-              Open Source — ESP-Website (Learning Unlimited): 4 merged PRs (#6113, #6358, #6375, #6395) · active contributor
+              Learning Unlimited · 4 Merged PRs
             </div>
             <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
-              UTF-8 charset fix for printable nametags and Django/Python fixes
+              #6113, #6358, #6375, #6395 · Django/Python &amp; UTF-8 fixes
             </div>
           </div>
-          <span className="shrink-0 self-start border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D] transition-colors group-hover:border-[#FF7A1A] group-hover:text-[#F5F0E6] sm:self-center">
+          <span className="shrink-0 self-start rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D] transition-colors group-hover:border-[#FF7A1A] group-hover:text-[#F5F0E6] sm:self-center">
+            View PRs ↗
+          </span>
+        </a>
+
+        <a
+          href="https://github.com/oppia/oppia/pulls/raghvendrasingh-01"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-cursor-label="PRs"
+          onMouseEnter={() => playHoverTick()}
+          onClick={() => playClickChime()}
+          className="cursor-target group flex flex-col justify-between gap-3 rounded-xl border border-[#E8B86D]/15 bg-[#121110] px-4 py-3.5 transition-colors hover:border-[#FF7A1A]/60 sm:flex-row sm:items-center"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#00CEA8]" />
+              <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#FF7A1A]">
+                OPEN SOURCE // OPPIA
+              </span>
+            </div>
+            <div className="font-display mt-1.5 text-base font-bold text-[#F5F0E6]">
+              Oppia Foundation · Contributor
+            </div>
+            <div className="mt-0.5 font-mono text-[11px] text-[#B8B0A4]">
+              Full-stack EdTech platform contributions &amp; code reviews
+            </div>
+          </div>
+          <span className="shrink-0 self-start rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-2.5 py-1 font-mono text-[11px] font-bold text-[#E8B86D] transition-colors group-hover:border-[#FF7A1A] group-hover:text-[#F5F0E6] sm:self-center">
             View PRs ↗
           </span>
         </a>

@@ -100,9 +100,17 @@ function buildPreallocatedEdges(layouts: NodeLayout[]): EdgeDef[] {
   return edges;
 }
 
+interface SharedNodeGeometries {
+  orb: THREE.IcosahedronGeometry;
+  ring: THREE.TorusGeometry;
+  disc: THREE.CircleGeometry;
+  icon: THREE.PlaneGeometry;
+}
+
 interface TechNodeProps {
   node: NodeLayout;
   texture: THREE.Texture;
+  geometries: SharedNodeGeometries;
   hoveredNameRef: MutableRefObject<string | null>;
   selectedNameRef: MutableRefObject<string>;
   activeCategoryRef: MutableRefObject<TTechCategory | "All">;
@@ -116,6 +124,7 @@ const TechNode = React.memo(
   ({
     node,
     texture,
+    geometries,
     hoveredNameRef,
     selectedNameRef,
     activeCategoryRef,
@@ -240,8 +249,7 @@ const TechNode = React.memo(
 
     return (
       <group ref={groupRef} position={node.basePosition}>
-        <mesh renderOrder={1}>
-          <icosahedronGeometry args={[0.45, 1]} />
+        <mesh geometry={geometries.orb} renderOrder={1}>
           <meshStandardMaterial
             ref={orbMatRef}
             color="#141210"
@@ -256,8 +264,12 @@ const TechNode = React.memo(
           />
         </mesh>
 
-        <mesh ref={ringRef} rotation={[Math.PI / 2.6, 0.2, 0]} renderOrder={2}>
-          <torusGeometry args={[0.6, 0.022, 12, 36]} />
+        <mesh
+          ref={ringRef}
+          geometry={geometries.ring}
+          rotation={[Math.PI / 2.6, 0.2, 0]}
+          renderOrder={2}
+        >
           <meshBasicMaterial
             ref={ringMatRef}
             color={node.tech.color}
@@ -267,8 +279,7 @@ const TechNode = React.memo(
         </mesh>
 
         <Billboard follow>
-          <mesh position={[0, 0, 0]} renderOrder={2}>
-            <circleGeometry args={[0.24, 28]} />
+          <mesh geometry={geometries.disc} position={[0, 0, 0]} renderOrder={2}>
             <meshBasicMaterial
               ref={discMatRef}
               color="#F5F0E6"
@@ -276,8 +287,11 @@ const TechNode = React.memo(
               opacity={0.96}
             />
           </mesh>
-          <mesh position={[0, 0, 0.01]} renderOrder={2}>
-            <planeGeometry args={[0.31, 0.31]} />
+          <mesh
+            geometry={geometries.icon}
+            position={[0, 0, 0.01]}
+            renderOrder={2}
+          >
             <meshBasicMaterial
               ref={iconMatRef}
               map={texture}
@@ -289,6 +303,7 @@ const TechNode = React.memo(
         </Billboard>
 
         <mesh
+          geometry={geometries.orb}
           renderOrder={3}
           onPointerOver={(e) => {
             e.stopPropagation();
@@ -312,7 +327,6 @@ const TechNode = React.memo(
             onSelect(node.tech);
           }}
         >
-          <icosahedronGeometry args={[0.45, 1]} />
           <meshStandardMaterial
             ref={frontMatRef}
             color="#141210"
@@ -371,6 +385,15 @@ const ConstellationScene = ({
   const edges = useMemo(() => buildPreallocatedEdges(layouts), [layouts]);
   const iconUrls = useMemo(() => technologies.map((t) => t.icon), []);
   const textures = useTexture(iconUrls);
+  const sharedGeometries = useMemo<SharedNodeGeometries>(
+    () => ({
+      orb: new THREE.IcosahedronGeometry(0.45, 1),
+      ring: new THREE.TorusGeometry(0.6, 0.022, 12, 36),
+      disc: new THREE.CircleGeometry(0.24, 28),
+      icon: new THREE.PlaneGeometry(0.31, 0.31),
+    }),
+    []
+  );
 
   const liveYRef = useRef<Float32Array>(
     new Float32Array(layouts.map((l) => l.basePosition[1]))
@@ -413,24 +436,50 @@ const ConstellationScene = ({
   useEffect(() => {
     let raf1 = 0;
     let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        gl.render(scene, camera);
-        invalidate();
-        if (gl.domElement) {
-          gl.domElement.dataset.sceneReady = "true";
+    const syncAndPaint = () => {
+      const parent = gl.domElement?.parentElement;
+      if (parent) {
+        const w = Math.round(parent.clientWidth);
+        const h = Math.round(parent.clientHeight);
+        if (w > 120 && h > 120) {
+          const persp = camera as THREE.PerspectiveCamera;
+          const nextAspect = w / h;
+          if (Math.abs(persp.aspect - nextAspect) > 0.002) {
+            persp.aspect = nextAspect;
+            persp.updateProjectionMatrix();
+          }
+          gl.setSize(w, h, false);
         }
-        window.dispatchEvent(new CustomEvent("raghav:webgl-painted"));
+      }
+      gl.render(scene, camera);
+      invalidate();
+      if (gl.domElement && gl.domElement.width > 120 && gl.domElement.height > 120) {
+        gl.domElement.dataset.sceneReady = "true";
+        window.dispatchEvent(
+          new CustomEvent("raghav:webgl-painted", { detail: gl.domElement })
+        );
         window.dispatchEvent(
           new CustomEvent("raghav:invalidate-stage", {
             detail: { stageId: "tech" },
           })
         );
-      });
+      }
+    };
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(syncAndPaint);
     });
+    const parent = gl.domElement?.parentElement;
+    let ro: ResizeObserver | null = null;
+    if (parent && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => {
+        syncAndPaint();
+      });
+      ro.observe(parent);
+    }
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
+      ro?.disconnect();
     };
   }, [gl, scene, camera, invalidate]);
 
@@ -438,9 +487,13 @@ const ConstellationScene = ({
     return () => {
       lineGeometry.dispose();
       lineMaterial.dispose();
+      sharedGeometries.orb.dispose();
+      sharedGeometries.ring.dispose();
+      sharedGeometries.disc.dispose();
+      sharedGeometries.icon.dispose();
       document.body.style.cursor = "auto";
     };
-  }, [lineGeometry, lineMaterial]);
+  }, [lineGeometry, lineMaterial, sharedGeometries]);
 
   useFrame((state, delta) => {
     if (!paintedRef.current && state.gl?.domElement && state.size.width > 120) {
@@ -638,12 +691,12 @@ const ConstellationScene = ({
         {/* Single pre-allocated LineSegments for all ring, core, and peer links */}
         <lineSegments geometry={lineGeometry} material={lineMaterial} />
 
-        {/* 13 Technology Nodes */}
         {layouts.map((node, idx) => (
           <TechNode
             key={node.tech.name}
             node={node}
             texture={textures[idx]}
+            geometries={sharedGeometries}
             hoveredNameRef={hoveredTechNameRef}
             selectedNameRef={selectedNameRef}
             activeCategoryRef={activeCategoryRef}
@@ -698,6 +751,7 @@ const TechConstellationCanvas = React.memo(
     const [shouldMount, setShouldMount] = useState(false);
 
     useEffect(() => {
+      if (reducedMotion) return;
       const el = containerRef.current;
       if (!el || typeof IntersectionObserver === "undefined") {
         setInView(true);
@@ -711,23 +765,24 @@ const TechConstellationCanvas = React.memo(
             setShouldMount(true);
           }
         },
-        { threshold: 0.01, rootMargin: "500px 0px" }
+        { threshold: 0.01, rootMargin: "900px 0px" }
       );
       observer.observe(el);
       return () => observer.disconnect();
-    }, []);
+    }, [reducedMotion]);
 
     useEffect(() => {
+      if (reducedMotion) return undefined;
       const win = window as unknown as { __raghavPreloaderDone?: boolean };
       if (win.__raghavPreloaderDone) {
-        setShouldMount(true);
-        return;
+        const t = window.setTimeout(() => setShouldMount(true), 250);
+        return () => window.clearTimeout(t);
       }
       let timer = 0;
       const onPreloaderDone = () => {
         timer = window.setTimeout(() => {
           setShouldMount(true);
-        }, 400);
+        }, 350);
       };
       window.addEventListener("raghav:preloader-done", onPreloaderDone, {
         once: true,
@@ -736,14 +791,79 @@ const TechConstellationCanvas = React.memo(
         window.removeEventListener("raghav:preloader-done", onPreloaderDone);
         if (timer) window.clearTimeout(timer);
       };
-    }, []);
+    }, [reducedMotion]);
+
+    if (reducedMotion) {
+      return (
+        <div
+          ref={containerRef}
+          className="relative flex h-full w-full flex-col justify-between bg-[#121110] p-5"
+        >
+          <div className="flex items-center justify-between border-b border-[#E8B86D]/15 pb-3">
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E8B86D]">
+              Tech Matrix · Classic Mode
+            </span>
+            <span className="font-mono text-[11px] text-[#A8A29E]">
+              {technologies.length} Technologies
+            </span>
+          </div>
+
+          <div className="my-4 grid grid-cols-3 gap-2.5 overflow-y-auto sm:grid-cols-4">
+            {technologies.map((tech) => {
+              const isSelected = tech.name === selectedTechName;
+              const isDimmed =
+                activeCategory !== "All" && tech.category !== activeCategory;
+              return (
+                <button
+                  key={tech.name}
+                  type="button"
+                  onMouseEnter={() => {
+                    playHoverTick();
+                    onHoverTech(tech);
+                  }}
+                  onMouseLeave={() => onHoverTech(null)}
+                  onClick={() => {
+                    playClickChime();
+                    onSelectTech(tech);
+                  }}
+                  className={`cursor-target flex flex-col items-center justify-center gap-2 rounded-xl border p-3 text-center transition ${
+                    isSelected
+                      ? "border-[#FF7A1A] bg-[#FF7A1A]/15"
+                      : "border-[#E8B86D]/20 bg-[#0E0D0C] hover:border-[#FF7A1A]/60"
+                  } ${isDimmed ? "opacity-35" : "opacity-100"}`}
+                >
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#F5F0E6] p-1.5">
+                    <img
+                      src={tech.icon}
+                      alt={tech.name}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                  <span className="truncate font-mono text-[10px] font-semibold text-[#F5F0E6]">
+                    {tech.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="font-mono text-[11px] text-[#A8A29E]">
+            Select any node to inspect its role &amp; live apps
+          </div>
+        </div>
+      );
+    }
 
     return (
-      <div ref={containerRef} className="relative h-full w-full">
+      <div
+        ref={containerRef}
+        className="relative h-full min-h-[380px] w-full"
+      >
         {shouldMount ? (
           <Canvas
             frameloop={inView ? "always" : "demand"}
             dpr={[1, 1.25]}
+            style={{ width: "100%", height: "100%", display: "block" }}
             camera={{ position: [0, 2.2, 11.8], fov: 42 }}
             gl={{
               antialias: true,

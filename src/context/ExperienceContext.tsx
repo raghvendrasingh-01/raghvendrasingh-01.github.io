@@ -11,7 +11,11 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
-import { playPortalTransition, setSoundEnabled } from "../utils/sound";
+import {
+  isSoundEnabled,
+  playPortalTransition,
+  setSoundEnabled,
+} from "../utils/sound";
 import { computeStageFlatTargetY } from "../utils/spatialZones";
 
 export interface StageMeta {
@@ -71,7 +75,7 @@ const fallbackScrollRef: MutableRefObject<ScrollMetrics> = {
 const ExperienceControlsContext = createContext<
   Omit<ExperienceContextValue, "activeStage" | "singularityMode">
 >({
-  soundEnabled: false,
+  soundEnabled: true,
   toggleSound: () => {},
   prefersReducedMotion: false,
   isMobile: false,
@@ -89,7 +93,7 @@ const ExperienceControlsContext = createContext<
 const ExperienceSingularityContext = createContext<SingularityMode>("black");
 
 const ExperienceContext = createContext<ExperienceContextValue>({
-  soundEnabled: false,
+  soundEnabled: true,
   toggleSound: () => {},
   prefersReducedMotion: false,
   isMobile: false,
@@ -115,7 +119,9 @@ export const useSingularityMode = () =>
 export const useExperience = () => useContext(ExperienceContext);
 
 export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
-  const [soundEnabledState, setSoundEnabledState] = useState(false);
+  const [soundEnabledState, setSoundEnabledState] = useState(() =>
+    isSoundEnabled()
+  );
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -279,11 +285,9 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const toggleSound = useCallback(() => {
-    setSoundEnabledState((prev) => {
-      const next = !prev;
-      setSoundEnabled(next);
-      return next;
-    });
+    const next = !isSoundEnabled();
+    setSoundEnabled(next);
+    setSoundEnabledState(next);
   }, []);
 
   const setClassicView = useCallback((classic: boolean) => {

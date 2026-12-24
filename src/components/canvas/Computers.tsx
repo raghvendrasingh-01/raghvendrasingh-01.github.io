@@ -66,6 +66,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       };
     }, [computer]);
     const screenAnchorRef = useRef<THREE.Group>(null);
+    const screenOverlayRef = useRef<HTMLDivElement>(null);
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const logoMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
     const logoColor = useMemo(() => new THREE.Color(), []);
@@ -275,10 +276,15 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           mesh.material = original;
         });
         clonedLogoMats.forEach((m) => m.dispose());
+      };
+    }, [computer.scene, screenMaterial]);
+
+    useEffect(() => {
+      return () => {
         screenMaterial.dispose();
         screenTexture?.dispose();
       };
-    }, [computer.scene, screenMaterial, screenTexture]);
+    }, [screenMaterial, screenTexture]);
 
     useFrame((state, delta) => {
       if (logoMatRef.current && !reducedMotion) {
@@ -291,10 +297,16 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       screenAnchorRef.current.getWorldPosition(screenWorldPos);
       screenAnchorRef.current.getWorldDirection(screenNormal);
 
-      // Keep Html visible across all front-facing shallow orbit angles
       camToScreen.subVectors(camera.position, screenWorldPos).normalize();
-      const isFront = camToScreen.dot(screenNormal) > 0.08;
+      const frontDot = camToScreen.dot(screenNormal);
+      const isFront = frontDot > 0.08;
       setScreenVisible((prev) => (prev !== isFront ? isFront : prev));
+      if (screenOverlayRef.current) {
+        const fade = THREE.MathUtils.smoothstep(frontDot, 0.1, 0.28);
+        screenOverlayRef.current.style.opacity = fade.toFixed(3);
+        screenOverlayRef.current.style.pointerEvents =
+          frontDot > 0.16 ? "auto" : "none";
+      }
 
       const perspectiveCamera = camera as THREE.PerspectiveCamera;
       const baseFov = isMobile ? 28 : 25;
@@ -469,16 +481,21 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
                 center
                 zIndexRange={[5, 0]}
               >
-                <DesktopOS
-                  onNavigate={onNavigate}
-                  onJumpStage={onJumpStage}
-                  screenFocused={screenFocused}
-                  terminalRequestId={terminalRequestId}
-                  onFocusScreen={onFocusScreen}
-                  onToggleFocus={onToggleFocus}
-                  scrollRef={scrollRef}
-                  spatialActive={!reducedMotion}
-                />
+                <div
+                  ref={screenOverlayRef}
+                  style={{ transition: "opacity 90ms linear" }}
+                >
+                  <DesktopOS
+                    onNavigate={onNavigate}
+                    onJumpStage={onJumpStage}
+                    screenFocused={screenFocused}
+                    terminalRequestId={terminalRequestId}
+                    onFocusScreen={onFocusScreen}
+                    onToggleFocus={onToggleFocus}
+                    scrollRef={scrollRef}
+                    spatialActive={!reducedMotion}
+                  />
+                </div>
               </Html>
             )}
           </group>
@@ -580,6 +597,62 @@ const ComputersCanvas = () => {
 
   const reducedMotion = classicView || prefersReducedMotion;
 
+  useEffect(() => {
+    if (!reducedMotion) return;
+    (window as unknown as { __raghavHeroReady?: boolean }).__raghavHeroReady =
+      true;
+    window.dispatchEvent(new CustomEvent("raghav:hero-desktop-ready"));
+  }, [reducedMotion]);
+
+  if (reducedMotion) {
+    return (
+      <div
+        ref={containerRef}
+        className="relative flex h-full w-full items-end justify-center px-6 pb-16 sm:px-16 sm:pb-20"
+      >
+        <div className="pointer-events-auto w-full max-w-4xl rounded-2xl border border-[#E8B86D]/25 bg-[#121110]/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8B86D]/15 pb-3">
+            <div className="flex items-center gap-2 font-mono text-xs font-semibold text-[#F5F0E6]">
+              <span className="h-2.5 w-2.5 rounded-full bg-[#FF7A1A]" />
+              <span>RAGHAV-OS // CLASSIC WORKSTATION</span>
+            </div>
+            <span className="font-mono text-[11px] text-[#E8B86D]">
+              Zero-WebGL Mode · 5 Live Apps
+            </span>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+            {liveApps.map((app) => (
+              <button
+                key={app.id}
+                type="button"
+                onMouseEnter={() => playHoverTick()}
+                onClick={() => {
+                  playClickChime();
+                  handleLaunchTarget(app.liveUrl);
+                }}
+                className="cursor-target flex flex-col justify-between rounded-xl border border-[#E8B86D]/20 bg-[#1A1816] p-3 text-left transition hover:border-[#FF7A1A]"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#FF7A1A]">
+                    {app.badge}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#A8A29E]">↗</span>
+                </div>
+                <div className="mt-2 font-display text-sm font-bold text-[#F5F0E6]">
+                  {app.command}
+                </div>
+                <div className="mt-0.5 line-clamp-1 font-mono text-[10px] text-[#B8B0A4]">
+                  {app.subtitle}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div ref={containerRef} className="relative h-full w-full">
       <Canvas
@@ -603,7 +676,7 @@ const ComputersCanvas = () => {
               }
             : {
                 alpha: true,
-                preserveDrawingBuffer: true,
+                preserveDrawingBuffer: false,
                 powerPreference: "high-performance",
               }
         }

@@ -455,7 +455,7 @@ const SingularityPreloader = () => {
 
     const skipRevealTimer = window.setTimeout(() => {
       if (active) setShowSkip(true);
-    }, 1500);
+    }, 1200);
 
     const onEscapeKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -486,7 +486,7 @@ const SingularityPreloader = () => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
       lastTick = now;
 
-      if (elapsed >= 2400) {
+      if (elapsed >= 1750) {
         minElapsed = true;
       }
 
@@ -495,7 +495,7 @@ const SingularityPreloader = () => {
         return;
       }
 
-      const timeRatio = Math.max(0, Math.min(1, elapsed / 2400));
+      const timeRatio = Math.max(0, Math.min(1, elapsed / 1750));
       const assetRatio = desktopReady
         ? 1
         : Math.max(0, Math.min(1, gltfProgressRef.current / 100));

@@ -241,3 +241,25 @@ body {
     0 28px 90px rgba(0, 0, 0, 0.78),
     0 0 70px rgba(255, 122, 26, 0.07);
 }
+
+@keyframes notch-eq {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.notch-eq-bar {
+  transform-origin: bottom center;
+  animation: notch-eq 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notch-eq-bar {
+    animation: none;
+    transform: scaleY(0.65);
+  }
+}

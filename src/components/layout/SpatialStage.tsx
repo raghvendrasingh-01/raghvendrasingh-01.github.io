@@ -886,7 +886,9 @@ const SpatialStage = ({
       const targetCanvas = (e as CustomEvent<HTMLCanvasElement | undefined>).detail;
       if (!alive || !stageRef.current) return;
       if (targetCanvas && !stageRef.current.contains(targetCanvas)) return;
+      snapshotVersionRef.current += 1;
       snapshotDimKeyRef.current = "";
+      dirtyRef.current = true;
       void runSnapshot(true);
     };
     const onInvalidateStage = (e: Event) => {

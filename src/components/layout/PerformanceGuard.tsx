@@ -83,16 +83,31 @@ const PerformanceGuard = () => {
       rafId = window.requestAnimationFrame(sample);
     };
 
-    const armTimer = window.setTimeout(() => {
-      if (!active) return;
-      rafId = window.requestAnimationFrame(sample);
-    }, 2500);
+    let armTimer = 0;
+
+    const startMonitor = () => {
+      if (!active || armTimer) return;
+      armTimer = window.setTimeout(() => {
+        if (!active) return;
+        rafId = window.requestAnimationFrame(sample);
+      }, 2500);
+    };
+
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (win.__raghavPreloaderDone) {
+      startMonitor();
+    } else {
+      window.addEventListener("raghav:preloader-done", startMonitor, {
+        once: true,
+      });
+    }
 
     return () => {
       active = false;
       window.clearTimeout(armTimer);
       if (rafId) window.cancelAnimationFrame(rafId);
       window.removeEventListener("raghav:webgl-degraded", onWebglDegraded);
+      window.removeEventListener("raghav:preloader-done", startMonitor);
     };
   }, [classicView, prefersReducedMotion]);
 
@@ -118,11 +133,11 @@ const PerformanceGuard = () => {
           key="performance-guard-banner"
           role="status"
           aria-live="polite"
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 12 }}
+          exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.2 }}
-          className="fixed bottom-5 left-5 z-50 max-w-sm rounded-xl border border-[#FF7A1A]/50 bg-[#121110]/95 p-4 shadow-2xl backdrop-blur-md"
+          className="fixed right-5 top-20 z-50 max-w-sm rounded-xl border border-[#FF7A1A]/50 bg-[#121110]/95 p-4 shadow-2xl backdrop-blur-md"
         >
           <p className="font-mono text-xs leading-relaxed text-[#F5F0E6]">
             Heavy 3D load detected. Switch to Classic View for smoother

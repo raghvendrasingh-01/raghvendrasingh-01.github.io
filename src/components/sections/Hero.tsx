@@ -1,14 +1,34 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useScroll, useTransform } from "framer-motion";
 
 import { styles } from "../../constants/styles";
 import { ComputersCanvas } from "../canvas";
-import { config } from "../../constants/config";
+import { ARENA_CONFIG } from "../../constants";
+import { CGPA, config } from "../../constants/config";
 import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
+const FALLBACK_CP_SOLVED =
+  ARENA_CONFIG.leetcode.totalSolved + ARENA_CONFIG.codeforces.totalSolved;
+
 const Hero = () => {
   const heroRef = useRef<HTMLElement>(null);
+  const [cpSolved, setCpSolved] = useState(FALLBACK_CP_SOLVED);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/data/arena-stats.json", { signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const lc = data?.leetcode?.totalSolved;
+        const cf = data?.codeforces?.totalSolved;
+        if (typeof lc === "number" && typeof cf === "number") {
+          setCpSolved(lc + cf);
+        }
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   const {
     classicView,
     prefersReducedMotion,
@@ -96,6 +116,10 @@ const Hero = () => {
                 {config.hero.p[1]}
               </p>
 
+              <p className="mt-2 font-mono text-[10.5px] font-medium tracking-wide text-[#E8B86D]/90 sm:text-xs">
+                IIIT Bhubaneswar · {CGPA} CGPA · Open Source · {cpSolved}+ CP
+              </p>
+
               <div
                 className={`mt-3.5 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5 ${
                   screenFocused ? "pointer-events-none" : "pointer-events-auto"
@@ -160,7 +184,7 @@ const Hero = () => {
                     playClickChime();
                     toggleClassicView();
                   }}
-                  className="cursor-target rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-xs font-medium text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A]"
+                  className="cursor-target hidden rounded-full border border-[#E8B86D]/25 bg-[#121110]/85 px-3.5 py-1.5 font-mono text-xs font-medium text-[#F5F0E6] backdrop-blur-md transition hover:border-[#FF7A1A] md:inline-flex"
                 >
                   {classicView ? "Switch to 3D Journey" : "Skip to Classic View"}
                 </button>

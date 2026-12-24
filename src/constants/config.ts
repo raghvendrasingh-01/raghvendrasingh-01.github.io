@@ -38,6 +38,8 @@ type TConfig = {
   };
 };
 
+export const CGPA = "9.41";
+
 export const config: TConfig = {
   html: {
     title: "Raghvendra Singh — Full-Stack & AI Engineer",
@@ -71,11 +73,11 @@ export const config: TConfig = {
     about: {
       p: "Stage 01 • Introduction",
       h2: "Overview.",
-      content: `I'm a passionate Computer Science student with a strong foundation in Data Structures & Algorithms (DSA) and hands-on expertise in Java. My journey combines the art of Web Development with the cutting-edge world of AI-powered solutions.
+      content: `I'm a B.Tech Computer Science & Engineering student at IIIT Bhubaneswar (${CGPA} CGPA) with strong foundations in Data Structures & Algorithms, C++17 systems programming, and full-stack TypeScript/Python development.
 
-I specialize in Agentic AI, seamlessly integrating and orchestrating multiple AI systems including ChatGPT, Perplexity, VEO, Gemini, AssemblyAI, ElevenLabs, Supabase, and more through their APIs. My approach focuses on creating intelligent, scalable, and practical applications that bridge AI with real-world problem-solving.
+I contribute actively to open-source Django and full-stack codebases including Learning Unlimited's ESP-Website and Oppia, while shipping production AI applications powered by FastAPI, Next.js, Supabase, and semantic NLP pipelines.
 
-I thrive on learning new technologies, exploring innovative solutions, and collaborating on projects that push boundaries. Let's build something extraordinary together!`,
+From zero-dependency POSIX terminal editors in C++17 to interactive 3D WebGL experiences, I focus on building clean, resilient, and fast engineering systems.`,
     },
     tech: {
       p: "Stage 02 • Technical Arsenal",

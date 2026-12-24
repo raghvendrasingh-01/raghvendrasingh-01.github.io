@@ -6,15 +6,17 @@ import React, {
   useState,
   type MutableRefObject,
 } from "react";
-import { liveApps, projects, technologies } from "../../constants";
-import { config } from "../../constants/config";
+import { ARENA_CONFIG, liveApps, projects, technologies } from "../../constants";
+import { CGPA, config } from "../../constants/config";
 import type { ScrollMetrics } from "../../context/ExperienceContext";
-import desktopWallpaper from "../../assets/desktop-wallpaper.jpg";
+import desktopWallpaper from "../../assets/desktop-wallpaper.webp";
 import type { TLiveAppLink } from "../../types";
 import {
   playClickChime,
   playCommandBeep,
   playHoverTick,
+  startAmbientSynth,
+  stopAmbientSynth,
 } from "../../utils/sound";
 import { showToast } from "../../utils/toast";
 import Dock, { type DockItemData } from "../layout/Dock";
@@ -68,11 +70,49 @@ function formatClock(d: Date): string {
   return `${hh}:${mm}`;
 }
 
-const WEEKDAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"] as const;
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"] as const;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+
+type NotchTab = "media" | "actions" | "status";
+
+interface AmbientTrack {
+  title: string;
+  subtitle: string;
+  durationSec: number;
+  accent: string;
+}
+
+const AMBIENT_TRACKS: AmbientTrack[] = [
+  {
+    title: "Event Horizon Drone",
+    subtitle: "Deep Space Pad • Web Audio",
+    durationSec: 184,
+    accent: "#FF7A1A",
+  },
+  {
+    title: "Solar Drift",
+    subtitle: "Warm Harmonic Pad • Web Audio",
+    durationSec: 212,
+    accent: "#E8B86D",
+  },
+  {
+    title: "Orbital Lo-Fi Pad",
+    subtitle: "Midnight Coding Synth • Web Audio",
+    durationSec: 168,
+    accent: "#38BDF8",
+  },
+];
+
+const FALLBACK_CP_SOLVED =
+  ARENA_CONFIG.leetcode.totalSolved + ARENA_CONFIG.codeforces.totalSolved;
 
 function formatShortDate(d: Date): string {
   return `${WEEKDAYS[d.getDay()]} ${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`;
+}
+
+function formatTrackTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 interface DesktopItemMeta {
@@ -90,7 +130,7 @@ const LEFT_COL_1: DesktopItemMeta[] = [
 
 const LEFT_COL_2: DesktopItemMeta[] = [
   { id: "tax", label: "TaxCalc", accent: "#34d399" },
-  { id: "about", label: "About.md", accent: "#E8B86D" },
+  { id: "about", label: "OSS & Resume", accent: "#E8B86D" },
   { id: "terminal", label: "Terminal.sh", accent: "#FF7A1A" },
   { id: "contact", label: "Contact.mail", accent: "#38bdf8" },
 ];
@@ -127,7 +167,12 @@ const DesktopOS = React.memo(
     const wallpaperRef = useRef<HTMLDivElement>(null);
     const [clock, setClock] = useState(() => formatClock(new Date()));
     const [shortDate, setShortDate] = useState(() => formatShortDate(new Date()));
-    const [topBarVisible, setTopBarVisible] = useState(false);
+    const [notchExpanded, setNotchExpanded] = useState(false);
+    const [notchTab, setNotchTab] = useState<NotchTab>("media");
+    const [trackIdx, setTrackIdx] = useState(0);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [trackPos, setTrackPos] = useState(0);
+    const [cpSolved, setCpSolved] = useState(FALLBACK_CP_SOLVED);
     const [openWindows, setOpenWindows] = useState<WindowId[]>([]);
     const [activeWindow, setActiveWindow] = useState<WindowId | null>(null);
     const [contactUnread, setContactUnread] = useState(true);
@@ -174,7 +219,7 @@ const DesktopOS = React.memo(
         window.clearTimeout(topBarHideTimerRef.current);
         topBarHideTimerRef.current = null;
       }
-      setTopBarVisible(true);
+      setNotchExpanded(true);
     }, []);
 
     const scheduleHideTopBar = useCallback(() => {
@@ -183,9 +228,48 @@ const DesktopOS = React.memo(
       }
       topBarHideTimerRef.current = window.setTimeout(() => {
         topBarHideTimerRef.current = null;
-        setTopBarVisible(false);
-      }, 350);
+        setNotchExpanded(false);
+      }, 280);
     }, []);
+
+    useEffect(() => {
+      const controller = new AbortController();
+      fetch("/data/arena-stats.json", { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          const lc = data?.leetcode?.totalSolved;
+          const cf = data?.codeforces?.totalSolved;
+          if (typeof lc === "number" && typeof cf === "number") {
+            setCpSolved(lc + cf);
+          }
+        })
+        .catch(() => {});
+      return () => controller.abort();
+    }, []);
+
+    useEffect(() => {
+      if (!spatialActive && isPlaying) {
+        stopAmbientSynth();
+        setIsPlaying(false);
+      }
+    }, [spatialActive, isPlaying]);
+
+    useEffect(() => {
+      return () => {
+        stopAmbientSynth();
+      };
+    }, []);
+
+    useEffect(() => {
+      if (!isPlaying) return undefined;
+      const timer = window.setInterval(() => {
+        setTrackPos((prev) => {
+          const dur = AMBIENT_TRACKS[trackIdx].durationSec;
+          return prev + 1 >= dur ? 0 : prev + 1;
+        });
+      }, 1000);
+      return () => window.clearInterval(timer);
+    }, [isPlaying, trackIdx]);
 
     const focusTerminalInput = useCallback(() => {
       const inputEl = inputRef.current;
@@ -483,6 +567,7 @@ const DesktopOS = React.memo(
             "about",
             "tech",
             "projects",
+            "arena",
             "contact",
             "clear",
             "cls",
@@ -492,6 +577,8 @@ const DesktopOS = React.memo(
             "cat skills.txt",
             "cat about.md",
             "cat resume.pdf",
+            "oss",
+            "resume",
             "cv",
             "download cv",
             "socials",
@@ -564,7 +651,7 @@ const DesktopOS = React.memo(
           { type: "cmd", text: `> ${trimmed}` },
           {
             type: "accent",
-            text: "Identity: whoami | neofetch | skills | cv | socials",
+            text: "Identity: whoami | neofetch | skills | oss | resume | cv | socials",
           },
           {
             type: "out",
@@ -572,7 +659,7 @@ const DesktopOS = React.memo(
           },
           {
             type: "out",
-            text: "Nav: apps | open <app> | about | tech | projects | contact",
+            text: "Nav: apps | open <app> | about | tech | projects | arena | contact",
           },
           {
             type: "out",
@@ -647,6 +734,18 @@ const DesktopOS = React.memo(
               .join(", ")}`,
           })),
         ]);
+        return;
+      }
+
+      if (cmd === "oss" || cmd === "resume") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          {
+            type: "accent",
+            text: "Opening OSS & Resume window...",
+          },
+        ]);
+        openItem("about");
         return;
       }
 
@@ -877,10 +976,20 @@ const DesktopOS = React.memo(
         return;
       }
 
+      if (cmd === "arena" || cmd === "cp" || cmd === "stats") {
+        appendLines([
+          { type: "cmd", text: `> ${trimmed}` },
+          { type: "accent", text: "Warping to Stage 04 // Coding Arena..." },
+        ]);
+        onFocusScreen(false);
+        onJumpStage("arena");
+        return;
+      }
+
       if (cmd === "contact" || cmd === "earth") {
         appendLines([
           { type: "cmd", text: `> ${trimmed}` },
-          { type: "accent", text: "Warping to Stage 04 // Orbital Beacon..." },
+          { type: "accent", text: "Warping to Stage 05 // Orbital Beacon..." },
         ]);
         onFocusScreen(false);
         onJumpStage("contact");
@@ -1209,13 +1318,25 @@ const DesktopOS = React.memo(
       },
       {
         icon: dockIconNode("dock-settings"),
-        label: "Settings",
-        active: screenFocused,
-        onClick: () => {
-          playClickChime();
-          onToggleFocus();
-        },
+        label: "OSS & Resume",
+        active: openWindows.includes("about"),
+        onClick: () => toggleDockItem("about"),
         menu: [
+          {
+            label:
+              activeWindow === "about"
+                ? "Minimize OSS & Resume"
+                : "Open OSS & Resume",
+            onClick: () => toggleDockItem("about"),
+          },
+          {
+            label: "Download Resume PDF",
+            onClick: () => {
+              playClickChime();
+              window.open(config.html.resumeUrl, "_blank", "noopener,noreferrer");
+            },
+          },
+          { separator: true },
           {
             label: screenFocused ? "Exit Zoom View" : "Focus 3D Monitor",
             checked: screenFocused,
@@ -1224,10 +1345,6 @@ const DesktopOS = React.memo(
               playClickChime();
               onToggleFocus();
             },
-          },
-          {
-            label: "Open About.md",
-            onClick: () => openItem("about"),
           },
         ],
       },
@@ -1250,153 +1367,345 @@ const DesktopOS = React.memo(
           ref={wallpaperRef}
           aria-hidden="true"
           style={{
-            backgroundImage: `linear-gradient(rgba(9, 9, 11, 0.28), rgba(9, 9, 11, 0.36)), url(${desktopWallpaper})`,
+            backgroundImage: `linear-gradient(rgba(9, 9, 11, 0.24), rgba(9, 9, 11, 0.34)), url(${desktopWallpaper})`,
             backgroundSize: "cover",
-            backgroundPosition: "center 24%",
+            backgroundPosition: "center 0%",
             backgroundRepeat: "no-repeat",
           }}
           className="pointer-events-none absolute inset-0"
         />
 
         <div
+          data-testid="desktop-notch"
           onMouseEnter={showTopBar}
           onMouseLeave={scheduleHideTopBar}
-          className={`absolute inset-x-0 top-0 z-30 h-3 ${
-            topBarVisible ? "pointer-events-none" : "pointer-events-auto"
-          }`}
-        />
-        <div
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-1/2 top-1.5 z-20 h-1 w-12 -translate-x-1/2 rounded-full bg-[#E8B86D]/35 transition-opacity duration-300 ${
-            topBarVisible ? "opacity-0" : "opacity-100"
-          }`}
-        />
-        <div
-          onMouseEnter={showTopBar}
-          onMouseLeave={scheduleHideTopBar}
-          className={`absolute inset-x-0 top-0 z-30 grid h-12 grid-cols-3 items-center border-b border-[#E8B86D]/15 bg-[#0B0A0A]/85 px-5 backdrop-blur-md transition-all duration-300 ease-out ${
-            topBarVisible
-              ? "pointer-events-auto translate-y-0 opacity-100"
-              : "pointer-events-none -translate-y-full opacity-0"
+          style={{
+            width: notchExpanded ? 464 : isPlaying ? 136 : 108,
+            height: notchExpanded ? 168 : 34,
+            backgroundColor: notchExpanded
+              ? "rgba(22, 15, 13, 0.84)"
+              : "rgba(20, 14, 12, 0.72)",
+            backdropFilter: "blur(24px) saturate(1.6)",
+            WebkitBackdropFilter: "blur(24px) saturate(1.6)",
+            boxShadow: notchExpanded
+              ? "0 18px 42px rgba(0, 0, 0, 0.65), inset 0 -1px 0 rgba(255, 224, 190, 0.16), inset 1px 0 0 rgba(255, 224, 190, 0.1), inset -1px 0 0 rgba(255, 224, 190, 0.1)"
+              : "0 8px 20px rgba(0, 0, 0, 0.52), inset 0 -1px 0 rgba(255, 224, 190, 0.16), inset 1px 0 0 rgba(255, 224, 190, 0.08), inset -1px 0 0 rgba(255, 224, 190, 0.08)",
+            transition:
+              "width 320ms cubic-bezier(0.22, 1, 0.36, 1), height 320ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 320ms cubic-bezier(0.22, 1, 0.36, 1), background-color 220ms ease, box-shadow 220ms ease",
+          }}
+          className={`absolute left-1/2 top-0 z-30 -translate-x-1/2 text-[#F5F0E6] ${
+            notchExpanded ? "rounded-b-[24px]" : "rounded-b-[16px]"
           }`}
         >
-          <div className="flex items-center gap-3">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#FF7A1A] shadow-[0_0_8px_rgba(255,122,26,0.85)]" />
-            <span className="font-mono text-[17px] font-bold tracking-[0.14em] text-[#F5F0E6]">
-              RAGHAV-OS
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-[13px] top-0"
+          >
+            <path
+              d="M0 0H14V14C14 6.268 7.732 0 0 0Z"
+              fill={
+                notchExpanded
+                  ? "rgba(22, 15, 13, 0.84)"
+                  : "rgba(20, 14, 12, 0.72)"
+              }
+            />
+          </svg>
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 14 14"
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-[13px] top-0"
+          >
+            <path
+              d="M0 0H14C6.268 0 0 6.268 0 14V0Z"
+              fill={
+                notchExpanded
+                  ? "rgba(22, 15, 13, 0.84)"
+                  : "rgba(20, 14, 12, 0.72)"
+              }
+            />
+          </svg>
+
+          <div
+            className={`absolute inset-0 flex items-center justify-center gap-2 transition-opacity duration-150 ${
+              notchExpanded
+                ? "pointer-events-none opacity-0"
+                : "opacity-100 delay-100"
+            }`}
+          >
+            <span className="font-mono text-[15px] font-semibold tracking-wider tabular-nums text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.65)]">
+              {clock}
             </span>
-            <span className="h-4 w-[1px] bg-[#E8B86D]/20" />
-            <span className="rounded-full border border-white/10 bg-white/5 px-3 py-0.5 font-mono text-[14px] text-[#B8B0A4]">
-              {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
-            </span>
+            {isPlaying && (
+              <span
+                aria-label="Ambient audio playing"
+                className="flex h-3.5 items-end gap-[2.5px]"
+              >
+                {[
+                  { delay: "0ms", duration: "0.78s", color: "#FF7A1A" },
+                  { delay: "160ms", duration: "0.94s", color: "#E8B86D" },
+                  { delay: "320ms", duration: "0.72s", color: "#FF7A1A" },
+                  { delay: "110ms", duration: "0.86s", color: "#E8B86D" },
+                ].map((bar, i) => (
+                  <span
+                    key={i}
+                    className={spatialActive ? "notch-eq-bar w-[2.5px] h-full rounded-full" : "w-[2.5px] h-[60%] rounded-full"}
+                    style={{
+                      backgroundColor: bar.color,
+                      animationDelay: bar.delay,
+                      animationDuration: bar.duration,
+                    }}
+                  />
+                ))}
+              </span>
+            )}
           </div>
 
-          <div className="flex items-center justify-center">
-            <div className="flex items-center gap-2.5 rounded-full border border-[#E8B86D]/15 bg-[#141210]/80 px-4 py-1 font-mono text-[15px]">
-              <span className="text-[#B8B0A4]">{shortDate}</span>
-              <span className="h-1.5 w-1.5 rounded-full bg-[#FF7A1A]" />
-              <span className="font-semibold tracking-wider text-[#F5F0E6]">
-                {clock}
-              </span>
-            </div>
-          </div>
+          <div
+            className={`flex h-full w-full flex-col justify-between overflow-hidden px-4 pb-3.5 pt-2.5 transition-opacity duration-200 ${
+              notchExpanded
+                ? "opacity-100 delay-75"
+                : "pointer-events-none opacity-0"
+            }`}
+          >
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5">
+                {(
+                  [
+                    { id: "media", label: "Media" },
+                    { id: "actions", label: "Quick" },
+                    { id: "status", label: "Status" },
+                  ] as const
+                ).map((tab) => {
+                  const active = notchTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onMouseEnter={() => playHoverTick()}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        playClickChime();
+                        setNotchTab(tab.id);
+                      }}
+                      className={`rounded-full px-3 py-1 font-mono text-[12px] font-semibold transition-colors ${
+                        active
+                          ? "bg-white/18 text-white"
+                          : "text-[#CFC6BA] hover:text-white"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
 
-          <div className="flex items-center justify-end gap-4">
-            <div className="flex items-center gap-3 text-[#B8B0A4]">
-              <svg
-                width={17}
-                height={17}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12.55a11 11 0 0 1 14.08 0" />
-                <path d="M1.42 9a16 16 0 0 1 21.16 0" />
-                <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
-                <circle cx="12" cy="20" r="1" fill="currentColor" />
-              </svg>
-              <svg
-                width={17}
-                height={17}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
-              </svg>
-              <span className="flex items-center gap-1.5">
-                <svg
-                  width={17}
-                  height={17}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <rect x="2" y="7" width="16" height="10" rx="2" />
-                  <path d="M22 11v2" />
-                  <rect x="4.5" y="9.5" width="11" height="5" rx="1" fill="currentColor" stroke="none" />
-                </svg>
-                <span className="font-mono text-[14px] text-[#B8B0A4]">100%</span>
-              </span>
+              <div className="flex items-center gap-2 whitespace-nowrap font-mono text-[13px] tabular-nums">
+                <span className="text-[#CFC6BA]">{shortDate}</span>
+                <span className="font-semibold text-white">{clock}</span>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                playClickChime();
-                onToggleFocus();
-              }}
-              className="flex items-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#181614]/90 px-4 py-1 font-mono text-[14px] font-semibold tracking-wider text-[#F5F0E6] transition hover:border-[#FF7A1A] hover:bg-[#FF7A1A]/15 hover:text-[#FF7A1A]"
-            >
-              {screenFocused ? (
-                <svg
-                  width={14}
-                  height={14}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+
+            {notchTab === "media" && (() => {
+              const track = AMBIENT_TRACKS[trackIdx];
+              const pct = Math.min(100, Math.round((trackPos / track.durationSec) * 100));
+              return (
+                <div className="flex items-center gap-3.5">
+                  <div
+                    style={{
+                      backgroundImage: `linear-gradient(145deg, ${track.accent}aa, rgba(16, 12, 10, 0.85)), url(${desktopWallpaper})`,
+                      backgroundSize: "cover",
+                      backgroundPosition: "center",
+                    }}
+                    className="flex h-[74px] w-[74px] shrink-0 items-center justify-center rounded-2xl border border-white/15 shadow-lg"
+                  >
+                    <svg
+                      width={26}
+                      height={26}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 18V5l12-2v13" />
+                      <circle cx="6" cy="18" r="3" />
+                      <circle cx="18" cy="16" r="3" />
+                    </svg>
+                  </div>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-[16px] font-bold leading-tight text-white">
+                        {track.title}
+                      </div>
+                      <div className="truncate font-mono text-[12px] text-[#CFC6BA]">
+                        {track.subtitle}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 font-mono text-[11px] tabular-nums text-[#B8B0A4]">
+                      <span>{formatTrackTime(trackPos)}</span>
+                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/15">
+                        <div
+                          className="h-full rounded-full transition-[width] duration-300"
+                          style={{
+                            width: `${pct}%`,
+                            backgroundColor: track.accent,
+                          }}
+                        />
+                      </div>
+                      <span>{formatTrackTime(track.durationSec)}</span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Previous track"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playClickChime();
+                          const nextIdx =
+                            (trackIdx - 1 + AMBIENT_TRACKS.length) %
+                            AMBIENT_TRACKS.length;
+                          setTrackIdx(nextIdx);
+                          setTrackPos(0);
+                          if (isPlaying) {
+                            startAmbientSynth(nextIdx);
+                          }
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                      >
+                        <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+                        </svg>
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label={isPlaying ? "Pause track" : "Play track"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isPlaying) {
+                            stopAmbientSynth();
+                            setIsPlaying(false);
+                          } else {
+                            const started = startAmbientSynth(trackIdx);
+                            setIsPlaying(started);
+                          }
+                        }}
+                        className="flex h-7 w-9 items-center justify-center rounded-full bg-white text-[#121110] transition hover:bg-[#FDE68A]"
+                      >
+                        {isPlaying ? (
+                          <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                          </svg>
+                        ) : (
+                          <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M8 5v14l11-7z" />
+                          </svg>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        aria-label="Next track"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          playClickChime();
+                          const nextIdx =
+                            (trackIdx + 1) % AMBIENT_TRACKS.length;
+                          setTrackIdx(nextIdx);
+                          setTrackPos(0);
+                          if (isPlaying) {
+                            startAmbientSynth(nextIdx);
+                          }
+                        }}
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                      >
+                        <svg width={13} height={13} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                          <path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {notchTab === "actions" && (
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openItem("terminal");
+                  }}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.06] py-4 font-mono text-[12px] font-semibold text-white transition hover:border-[#FF7A1A]/60 hover:bg-white/12"
                 >
-                  <path d="M4 14h6v6" />
-                  <path d="M20 10h-6V4" />
-                  <path d="M14 10l7-7" />
-                  <path d="M3 21l7-7" />
-                </svg>
-              ) : (
-                <svg
-                  width={14}
-                  height={14}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
+                  <span className="text-[16px] text-[#FF7A1A]">&gt;_</span>
+                  <span>Terminal</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openItem("about");
+                  }}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.06] py-4 font-mono text-[12px] font-semibold text-white transition hover:border-[#38BDF8]/60 hover:bg-white/12"
                 >
-                  <path d="M15 3h6v6" />
-                  <path d="M9 21H3v-6" />
-                  <path d="M21 3l-7 7" />
-                  <path d="M3 21l7-7" />
-                </svg>
-              )}
-              <span>{screenFocused ? "EXIT ZOOM" : "ZOOM IN"}</span>
-            </button>
+                  <span className="text-[16px] text-[#38BDF8]">CV</span>
+                  <span>OSS &amp; Resume</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    playClickChime();
+                    onToggleFocus();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1.5 rounded-2xl border border-white/12 bg-white/[0.06] py-4 font-mono text-[12px] font-semibold text-white transition hover:border-[#E8B86D]/60 hover:bg-white/12"
+                >
+                  <span className="text-[16px] text-[#E8B86D]">◎</span>
+                  <span>{screenFocused ? "Exit Zoom" : "Focus"}</span>
+                </button>
+              </div>
+            )}
+
+            {notchTab === "status" && (
+              <div className="grid grid-cols-3 gap-2.5 pt-1">
+                <div className="rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-3 text-center">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#CFC6BA]">
+                    Active
+                  </div>
+                  <div className="mt-1 truncate text-[14px] font-bold text-white">
+                    {activeWindowMeta ? activeWindowMeta.label : "Desktop"}
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-3 text-center">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#CFC6BA]">
+                    Live Apps
+                  </div>
+                  <div className="mt-1 text-[14px] font-bold text-[#00CEA8]">
+                    {liveApps.length} Online
+                  </div>
+                </div>
+                <div className="rounded-2xl border border-white/12 bg-white/[0.06] px-3 py-3 text-center">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#CFC6BA]">
+                    View
+                  </div>
+                  <div className="mt-1 text-[14px] font-bold text-[#E8B86D]">
+                    {screenFocused ? "Zoomed" : "3D Desk"}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -1557,60 +1866,100 @@ const DesktopOS = React.memo(
               ) : activeWindow === "about" ? (
                 <div className="flex flex-1 flex-col justify-between bg-[#121110] p-6">
                   <div>
-                    <div className="flex items-center justify-between gap-4">
-                      <span className="font-mono text-[20px] font-bold text-[#E8B86D]">
-                        # {config.hero.name}
-                      </span>
-                      <span className="rounded-md border border-[#E8B86D]/25 bg-[#1A1816] px-3 py-1 font-mono text-[17px] text-[#FF7A1A]">
-                        {config.hero.p[0]}
-                      </span>
-                    </div>
-                    <p className="mt-3 text-[21px] leading-relaxed text-[#D6CFC2]">
-                      CS student grounded in DSA &amp; Java, building Full-Stack
-                      3D web experiences and orchestrating Agentic AI workflows
-                      across ChatGPT, Gemini, Perplexity, VEO, AssemblyAI,
-                      ElevenLabs, and Supabase.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-4">
-                    {[
-                      { k: "Live Apps", v: "5 Live", c: "#FF7A1A" },
-                      { k: "Tech Stack", v: "13 Nodes", c: "#E8B86D" },
-                      { k: "Focus", v: "Agentic AI", c: "#F5F0E6" },
-                    ].map((stat) => (
-                      <div
-                        key={stat.k}
-                        className="rounded-xl border border-[#E8B86D]/20 bg-[#141210] px-4 py-3"
-                      >
-                        <div className="font-mono text-[16px] uppercase text-[#A8A29E]">
-                          {stat.k}
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <div className="font-mono text-[22px] font-bold text-[#F5F0E6]">
+                          {config.hero.name}
                         </div>
-                        <div
-                          className="text-[21px] font-bold"
-                          style={{ color: stat.c }}
-                        >
-                          {stat.v}
+                        <div className="mt-0.5 font-mono text-[16px] text-[#B8B0A4]">
+                          B.Tech CSE @ IIIT Bhubaneswar · Full-Stack &amp; AI
                         </div>
                       </div>
-                    ))}
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="rounded-lg border border-[#E8B86D]/30 bg-[#1A1816] px-3 py-1 font-mono text-[16px] font-bold text-[#E8B86D]">
+                          {CGPA} CGPA
+                        </span>
+                        <span className="rounded-lg border border-[#FF7A1A]/40 bg-[#FF7A1A]/15 px-3 py-1 font-mono text-[16px] font-bold text-[#FF7A1A]">
+                          {cpSolved}+ CP
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4">
+                      <div className="font-mono text-[13px] font-bold uppercase tracking-[0.18em] text-[#E8B86D]">
+                        Verified Open Source Log
+                      </div>
+                      <div className="mt-2.5 space-y-2.5">
+                        <a
+                          href="https://github.com/learning-unlimited/ESP-Website/pulls/raghvendrasingh-01"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onMouseEnter={() => playHoverTick()}
+                          onClick={() => playClickChime()}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-[#E8B86D]/20 bg-[#141210] px-4 py-3 transition hover:border-[#FF7A1A]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#00CEA8]" />
+                              <span className="truncate text-[18px] font-bold text-[#F5F0E6]">
+                                Learning Unlimited — ESP-Website
+                              </span>
+                            </div>
+                            <div className="mt-0.5 truncate font-mono text-[14px] text-[#B8B0A4]">
+                              4 merged PRs (#6113, #6358, #6375, #6395) · Django/Python &amp; UTF-8
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-3 py-1 font-mono text-[14px] font-semibold text-[#E8B86D]">
+                            PRs ↗
+                          </span>
+                        </a>
+
+                        <a
+                          href="https://github.com/oppia/oppia/issues/21869"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onMouseEnter={() => playHoverTick()}
+                          onClick={() => playClickChime()}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-[#E8B86D]/20 bg-[#141210] px-4 py-3 transition hover:border-[#FF7A1A]"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#00CEA8]" />
+                              <span className="truncate text-[18px] font-bold text-[#F5F0E6]">
+                                Oppia Foundation — oppia/oppia
+                              </span>
+                            </div>
+                            <div className="mt-0.5 truncate font-mono text-[14px] text-[#B8B0A4]">
+                              Issue #21869 · Backend validation &amp; EdTech contributions
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-md border border-[#E8B86D]/25 bg-[#0E0D0C] px-3 py-1 font-mono text-[14px] font-semibold text-[#E8B86D]">
+                            Issue ↗
+                          </span>
+                        </a>
+                      </div>
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between border-t-2 border-[#E8B86D]/20 pt-4">
                     <button
                       type="button"
-                      onClick={() => openItem("apps")}
-                      className="rounded-lg border border-[#E8B86D]/25 bg-[#1A1816] px-5 py-2 font-mono text-[18px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
-                    >
-                      Browse All Apps
-                    </button>
-                    <button
-                      type="button"
+                      onMouseEnter={() => playHoverTick()}
                       onClick={() => openItem("terminal")}
-                      className="rounded-lg border border-[#FF7A1A]/50 bg-[#FF7A1A] px-5 py-2 font-mono text-[18px] font-semibold text-[#09090B] transition hover:bg-[#ff8f3d]"
+                      className="rounded-lg border border-[#E8B86D]/25 bg-[#1A1816] px-4 py-2 font-mono text-[16px] font-semibold text-[#F5F0E6] transition hover:border-[#FF7A1A]"
                     >
-                      Open Terminal.sh →
+                      Terminal.sh
                     </button>
+                    <a
+                      href={config.html.resumeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onMouseEnter={() => playHoverTick()}
+                      onClick={() => playClickChime()}
+                      className="rounded-lg bg-[#FF7A1A] px-5 py-2 font-mono text-[16px] font-bold text-[#09090B] shadow-[0_0_20px_rgba(255,122,26,0.3)] transition hover:bg-[#ff8f3d]"
+                    >
+                      View / Download Resume (PDF) ↗
+                    </a>
                   </div>
                 </div>
               ) : (

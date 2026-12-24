@@ -18,8 +18,6 @@ import {
 } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
-useGLTF.preload("/models/planet.glb", "/draco/");
-
 interface SatelliteSpec {
   id: string;
   label: string;
@@ -276,24 +274,50 @@ const EarthScene = ({
   useEffect(() => {
     let raf1 = 0;
     let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        gl.render(scene, camera);
-        invalidate();
-        if (gl.domElement) {
-          gl.domElement.dataset.sceneReady = "true";
+    const syncAndPaint = () => {
+      const parent = gl.domElement?.parentElement;
+      if (parent) {
+        const w = Math.round(parent.clientWidth);
+        const h = Math.round(parent.clientHeight);
+        if (w > 120 && h > 120) {
+          const persp = camera as THREE.PerspectiveCamera;
+          const nextAspect = w / h;
+          if (Math.abs(persp.aspect - nextAspect) > 0.002) {
+            persp.aspect = nextAspect;
+            persp.updateProjectionMatrix();
+          }
+          gl.setSize(w, h, false);
         }
-        window.dispatchEvent(new CustomEvent("raghav:webgl-painted"));
+      }
+      gl.render(scene, camera);
+      invalidate();
+      if (gl.domElement && gl.domElement.width > 120 && gl.domElement.height > 120) {
+        gl.domElement.dataset.sceneReady = "true";
+        window.dispatchEvent(
+          new CustomEvent("raghav:webgl-painted", { detail: gl.domElement })
+        );
         window.dispatchEvent(
           new CustomEvent("raghav:invalidate-stage", {
             detail: { stageId: "contact" },
           })
         );
-      });
+      }
+    };
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(syncAndPaint);
     });
+    const parent = gl.domElement?.parentElement;
+    let ro: ResizeObserver | null = null;
+    if (parent && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => {
+        syncAndPaint();
+      });
+      ro.observe(parent);
+    }
     return () => {
       window.cancelAnimationFrame(raf1);
       window.cancelAnimationFrame(raf2);
+      ro?.disconnect();
     };
   }, [gl, scene, camera, invalidate]);
 
@@ -470,7 +494,10 @@ const EarthCanvas = () => {
   const { scrollRef, jumpToStage, classicView, prefersReducedMotion } =
     useExperienceControls();
 
+  const reducedMotion = classicView || prefersReducedMotion;
+
   useEffect(() => {
+    if (reducedMotion) return;
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
       setInView(true);
@@ -484,23 +511,24 @@ const EarthCanvas = () => {
           setShouldMount(true);
         }
       },
-      { threshold: 0.01, rootMargin: "500px 0px" }
+      { threshold: 0.01, rootMargin: "900px 0px" }
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [reducedMotion]);
 
   useEffect(() => {
+    if (reducedMotion) return undefined;
     const win = window as unknown as { __raghavPreloaderDone?: boolean };
     if (win.__raghavPreloaderDone) {
-      setShouldMount(true);
-      return;
+      const t = window.setTimeout(() => setShouldMount(true), 800);
+      return () => window.clearTimeout(t);
     }
     let timer = 0;
     const onPreloaderDone = () => {
       timer = window.setTimeout(() => {
         setShouldMount(true);
-      }, 1100);
+      }, 950);
     };
     window.addEventListener("raghav:preloader-done", onPreloaderDone, {
       once: true,
@@ -509,17 +537,89 @@ const EarthCanvas = () => {
       window.removeEventListener("raghav:preloader-done", onPreloaderDone);
       if (timer) window.clearTimeout(timer);
     };
-  }, []);
+  }, [reducedMotion]);
 
-  const reducedMotion = classicView || prefersReducedMotion;
+  if (reducedMotion) {
+    return (
+      <div
+        ref={containerRef}
+        className="relative flex h-full w-full flex-col justify-between overflow-hidden rounded-2xl border border-[#E8B86D]/20 bg-[#121110] p-6"
+      >
+        <div>
+          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#E8B86D]">
+            <span className="h-2 w-2 rounded-full bg-[#00CEA8]" />
+            <span>Orbital Beacon · India (UTC+5:30)</span>
+          </div>
+          <h3 className="font-display mt-2 text-xl font-bold text-[#F5F0E6]">
+            Direct Channels
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-[#B8B0A4]">
+            Open to Full-Stack, Systems, and Applied AI roles. Remote ready.
+          </p>
+        </div>
+
+        <div className="my-5 space-y-2.5">
+          {SATELLITES.map((sat) => (
+            <button
+              key={sat.id}
+              type="button"
+              onMouseEnter={() => playHoverTick()}
+              onClick={() => {
+                playClickChime();
+                if (sat.actionType === "github") {
+                  window.open(
+                    "https://github.com/raghvendrasingh-01",
+                    "_blank",
+                    "noopener,noreferrer"
+                  );
+                } else if (sat.actionType === "email") {
+                  const input = document.querySelector<HTMLInputElement>(
+                    '#contact input[name="name"]'
+                  );
+                  if (input) {
+                    input.focus({ preventScroll: true });
+                  } else {
+                    window.location.href = `mailto:${config.html.email}`;
+                  }
+                } else {
+                  jumpToStage("projects");
+                }
+              }}
+              className="cursor-target flex w-full items-center justify-between rounded-xl border border-[#E8B86D]/20 bg-[#0E0D0C] px-4 py-3 text-left transition hover:border-[#FF7A1A]"
+            >
+              <div>
+                <div className="font-mono text-xs font-bold text-[#F5F0E6]">
+                  {sat.label}
+                </div>
+                <div className="font-mono text-[11px] text-[#A8A29E]">
+                  {sat.sublabel}
+                </div>
+              </div>
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: sat.color }}
+              />
+            </button>
+          ))}
+        </div>
+
+        <div className="rounded-full border border-[#E8B86D]/25 bg-[#0E0D0C] px-3.5 py-1.5 text-center font-mono text-[11px] text-[#E8B86D]">
+          Open to Opportunities · Remote &amp; On-site
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div ref={containerRef} className="relative h-full w-full overflow-hidden rounded-2xl">
+    <div
+      ref={containerRef}
+      className="relative h-full min-h-[350px] w-full overflow-hidden rounded-2xl"
+    >
       {shouldMount ? (
         <Canvas
-          shadows
           frameloop={inView ? "always" : "demand"}
           dpr={[1, 1.25]}
+          style={{ width: "100%", height: "100%", display: "block" }}
           gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
           camera={{
             fov: 45,
@@ -541,9 +641,8 @@ const EarthCanvas = () => {
         <div className="h-full w-full bg-[#121110]" />
       )}
 
-      {/* Orbital Status Badge Overlay */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3.5 py-1.5 font-mono text-[11px] font-medium text-[#F5F0E6]">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF7A1A]" />
+      <div className="pointer-events-none absolute bottom-4 left-1/2 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center gap-2 rounded-full border border-[#E8B86D]/25 bg-[#121110]/95 px-3.5 py-1.5 text-center font-mono text-[10.5px] font-medium text-[#F5F0E6] sm:whitespace-nowrap sm:text-[11px]">
+        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#FF7A1A]" />
         <span>Open to Opportunities • Click orbiting satellites</span>
       </div>
     </div>

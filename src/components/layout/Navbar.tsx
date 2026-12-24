@@ -278,6 +278,7 @@ const Navbar = () => {
         <div className="flex flex-1 items-center justify-end gap-2 md:hidden">
           <button
             type="button"
+            aria-label="Open command palette"
             data-cursor-label="Search"
             onClick={() => {
               playClickChime();
@@ -285,9 +286,22 @@ const Navbar = () => {
                 new CustomEvent("raghav:toggle-command-palette")
               );
             }}
-            className="cursor-target shrink-0 whitespace-nowrap rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 px-2 py-1 font-mono text-[10px] text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
+            className="cursor-target flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#E8B86D]/25 bg-[#121110]/85 text-[#E8B86D] transition hover:border-[#FF7A1A] hover:text-[#F5F0E6]"
           >
-            {paletteKeyLabel}
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"
+              />
+            </svg>
           </button>
 
           <button

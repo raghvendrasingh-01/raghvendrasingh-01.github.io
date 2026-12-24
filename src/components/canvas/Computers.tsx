@@ -67,6 +67,8 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     }, [computer]);
     const screenAnchorRef = useRef<THREE.Group>(null);
     const controlsRef = useRef<OrbitControlsImpl>(null);
+    const logoMatRef = useRef<THREE.MeshBasicMaterial | null>(null);
+    const logoColor = useMemo(() => new THREE.Color(), []);
     const [screenVisible, setScreenVisible] = useState(true);
     const { camera } = useThree();
 
@@ -102,7 +104,12 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     const { screenMaterial, screenTexture } = useMemo(() => {
       if (!isMobile || typeof document === "undefined") {
         return {
-          screenMaterial: new THREE.MeshBasicMaterial({ color: "#050711" }),
+          screenMaterial: new THREE.MeshBasicMaterial({
+            color: "#050711",
+            depthTest: true,
+            depthWrite: true,
+            side: THREE.FrontSide,
+          }),
           screenTexture: null,
         };
       }
@@ -200,6 +207,9 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
         screenMaterial: new THREE.MeshBasicMaterial({
           map: texture,
           toneMapped: false,
+          depthTest: true,
+          depthWrite: true,
+          side: THREE.FrontSide,
         }),
         screenTexture: texture,
       };
@@ -210,6 +220,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
         mesh: THREE.Mesh;
         original: THREE.Material | THREE.Material[];
       }> = [];
+      const clonedLogoMats: THREE.MeshBasicMaterial[] = [];
 
       computer.scene.traverse((obj) => {
         if ((obj as THREE.Mesh).isMesh) {
@@ -228,20 +239,53 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           ) {
             overridden.push({ mesh, original: mesh.material });
             mesh.material = screenMaterial;
+          } else if (
+            meshName.replace(/[^A-Z0-9]/g, "").includes("GIGABYTELOGO001") ||
+            parentName.replace(/[^A-Z0-9]/g, "").includes("GIGABYTELOGO001")
+          ) {
+            const sourceMat = Array.isArray(mat) ? mat[0] : mat;
+            if (sourceMat && (sourceMat as THREE.MeshStandardMaterial).isMaterial) {
+              const std = sourceMat as THREE.MeshStandardMaterial;
+              const baseMap = std.map ?? null;
+              const glowMat = new THREE.MeshBasicMaterial({
+                map: baseMap,
+                color: new THREE.Color().setHSL(0.08, 0.95, 0.62),
+                toneMapped: false,
+                side: THREE.FrontSide,
+                depthTest: true,
+                depthWrite: false,
+                transparent: true,
+                alphaTest: 0.05,
+                polygonOffset: true,
+                polygonOffsetFactor: -1,
+                polygonOffsetUnits: -1,
+              });
+              overridden.push({ mesh, original: mesh.material });
+              clonedLogoMats.push(glowMat);
+              logoMatRef.current = glowMat;
+              mesh.material = glowMat;
+            }
           }
         }
       });
 
       return () => {
+        logoMatRef.current = null;
         overridden.forEach(({ mesh, original }) => {
           mesh.material = original;
         });
+        clonedLogoMats.forEach((m) => m.dispose());
         screenMaterial.dispose();
         screenTexture?.dispose();
       };
     }, [computer.scene, screenMaterial, screenTexture]);
 
-    useFrame((_state, delta) => {
+    useFrame((state, delta) => {
+      if (logoMatRef.current && !reducedMotion) {
+        const hue = (state.clock.elapsedTime * 0.16) % 1;
+        logoColor.setHSL(hue, 0.92, 0.66);
+        logoMatRef.current.color.copy(logoColor);
+      }
       if (!screenAnchorRef.current) return;
 
       screenAnchorRef.current.getWorldPosition(screenWorldPos);
@@ -249,7 +293,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
 
       // Keep Html visible across all front-facing shallow orbit angles
       camToScreen.subVectors(camera.position, screenWorldPos).normalize();
-      const isFront = camToScreen.dot(screenNormal) > 0.02;
+      const isFront = camToScreen.dot(screenNormal) > 0.08;
       setScreenVisible((prev) => (prev !== isFront ? isFront : prev));
 
       const perspectiveCamera = camera as THREE.PerspectiveCamera;
@@ -390,16 +434,20 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           minPolarAngle={Math.PI / 2.25}
         />
 
-        <hemisphereLight intensity={0.2} groundColor="black" />
+        <ambientLight intensity={0.14} color="#2b1d14" />
+        <hemisphereLight intensity={0.34} color="#ffbe80" groundColor="#0d0907" />
         <spotLight
           position={[-20, 50, 10]}
-          angle={0.12}
+          angle={0.13}
           penumbra={1}
-          intensity={1.1}
+          intensity={0.95}
+          color="#fff1dc"
           castShadow={!isMobile}
           shadow-mapSize={isMobile ? 512 : 1024}
         />
-        <pointLight intensity={1} />
+        <directionalLight position={[12, 6, 14]} intensity={0.36} color="#ffbe82" />
+        <directionalLight position={[-16, 8, -14]} intensity={0.55} color="#ff8a33" />
+        <pointLight position={[0, 1.5, -2]} intensity={0.42} distance={16} decay={2} color="#ff7a1a" />
 
         <group
           scale={modelScale}
@@ -408,14 +456,19 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
         >
           <primitive object={computer.scene} />
 
-          {/* Aligned edge-to-edge inside MY SCREEN bezel (+0.026 along normal) */}
           <group
             ref={screenAnchorRef}
-            position={[-1.335, 3.002, 3.0041]}
+            position={[-1.35, 3.001, 3.004]}
             quaternion={screenQuat}
           >
             {screenVisible && !isMobile && (
-              <Html transform distanceFactor={2} center zIndexRange={[5, 0]}>
+              <Html
+                transform
+                occlude="blending"
+                distanceFactor={2}
+                center
+                zIndexRange={[5, 0]}
+              >
                 <DesktopOS
                   onNavigate={onNavigate}
                   onJumpStage={onJumpStage}
@@ -537,15 +590,19 @@ const ComputersCanvas = () => {
         camera={{
           position: isMobile ? [19, 3, 5] : [20, 3, 5],
           fov: isMobile ? 28 : 25,
+          near: 0.1,
+          far: 200,
         }}
         gl={
           isMobile
             ? {
+                alpha: true,
                 preserveDrawingBuffer: false,
                 antialias: false,
                 powerPreference: "high-performance",
               }
             : {
+                alpha: true,
                 preserveDrawingBuffer: true,
                 powerPreference: "high-performance",
               }

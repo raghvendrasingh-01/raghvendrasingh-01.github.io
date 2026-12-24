@@ -206,15 +206,20 @@ body {
   width: 6px;
   height: 6px;
   margin-left: -3px;
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85);
 }
 
 .desktop-os-dock .dock-label {
   bottom: calc(100% + 14px);
   padding: 7px 12px;
   border-radius: 10px;
-  border: 1px solid rgba(232, 184, 109, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.24);
   font-size: 16px;
   font-weight: 600;
+}
+
+.desktop-os-dock.dock--bare .dock-face {
+  font-size: var(--dock-base);
 }
 
 /* Archival matte obsidian paper sheet for spatial sections */

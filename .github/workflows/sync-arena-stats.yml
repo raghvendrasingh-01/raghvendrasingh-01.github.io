@@ -426,7 +426,7 @@ jobs:
         with:
           root_file: resume.tex
           working_directory: resume
-          args: -interaction=nonstopmode -halt-on-error
+          args: -pdf -file-line-error -halt-on-error -interaction=nonstopmode
 
       - name: Verify resume page count and publish
         if: steps.resume_stats.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'

@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-24T06:29:26.585Z",
+  "updatedAt": "2026-12-25T12:36:33.400Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 235,
+    "totalSolved": 239,
     "easy": 132,
-    "medium": 83,
+    "medium": 87,
     "hard": 20,
     "contests": 1,
     "rating": 1560,
@@ -216,7 +216,8 @@
       "2026-12-20": 13,
       "2026-12-21": 14,
       "2026-12-22": 22,
-      "2026-12-23": 15
+      "2026-12-23": 15,
+      "2026-12-24": 8
     }
   },
   "codeforces": {
@@ -225,10 +226,10 @@
     "rankTitle": "Newbie",
     "rating": 831,
     "maxRating": 831,
-    "totalSolved": 114,
+    "totalSolved": 116,
     "contests": 2,
     "difficultyBuckets": {
-      "low": 113,
+      "low": 115,
       "mid": 1,
       "high": 0
     },
@@ -302,36 +303,37 @@
       "2026-12-20": 5,
       "2026-12-21": 7,
       "2026-12-22": 6,
-      "2026-12-23": 4
+      "2026-12-23": 4,
+      "2026-12-24": 2
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 756,
-    "publicRepos": 16,
+    "totalContributions": 775,
+    "publicRepos": 21,
     "totalStars": 47,
     "followers": 8,
     "topLanguages": [
       {
         "name": "TypeScript",
-        "count": 5,
-        "percentage": 45
+        "count": 9,
+        "percentage": 56
       },
       {
         "name": "C++",
         "count": 3,
-        "percentage": 27
+        "percentage": 19
+      },
+      {
+        "name": "JavaScript",
+        "count": 2,
+        "percentage": 13
       },
       {
         "name": "C",
         "count": 1,
-        "percentage": 9
-      },
-      {
-        "name": "Python",
-        "count": 1,
-        "percentage": 9
+        "percentage": 6
       }
     ],
     "calendar": {
@@ -442,7 +444,9 @@
       "2026-12-20": 19,
       "2026-12-21": 20,
       "2026-12-22": 30,
-      "2026-12-23": 25
+      "2026-12-23": 25,
+      "2026-12-24": 17,
+      "2026-12-25": 2
     }
   }
 }

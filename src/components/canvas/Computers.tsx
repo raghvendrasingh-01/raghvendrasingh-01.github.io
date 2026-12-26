@@ -93,6 +93,20 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     const wasFocusedOrScrolled = useRef(false);
     const resetTimer = useRef(0);
 
+    const rimTarget = useMemo(() => {
+      const target = new THREE.Object3D();
+      if (isMobile) {
+        target.position.set(0.2, -2.4, -0.2);
+      } else {
+        target.position.set(0.3, -4.15, -0.1);
+      }
+      return target;
+    }, [isMobile]);
+
+    const rimPosition: [number, number, number] = isMobile
+      ? [-9.2, 2.5, -2.9]
+      : [-9.2, 1.65, -2.55];
+
     const screenQuat = useMemo(() => {
       const basis = new THREE.Matrix4().makeBasis(
         new THREE.Vector3(0, 0, -1),
@@ -458,8 +472,19 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           shadow-mapSize={isMobile ? 512 : 1024}
         />
         <directionalLight position={[12, 6, 14]} intensity={0.36} color="#ffbe82" />
-        <directionalLight position={[-16, 8, -14]} intensity={0.55} color="#ff8a33" />
-        <pointLight position={[0, 1.5, -2]} intensity={0.42} distance={16} decay={2} color="#ff7a1a" />
+        <directionalLight position={[-16, 8, -14]} intensity={0.36} color="#ff8a33" />
+        <primitive object={rimTarget} />
+        <spotLight
+          position={rimPosition}
+          target={rimTarget}
+          angle={0.46}
+          penumbra={1}
+          intensity={14}
+          distance={24}
+          decay={2}
+          color="#ff9436"
+        />
+        <pointLight position={[0, 1.2, -1.5]} intensity={0.35} distance={14} decay={2} color="#ff7a1a" />
 
         <group
           scale={modelScale}
@@ -697,7 +722,6 @@ const ComputersCanvas = () => {
         <Preload all />
       </Canvas>
 
-      {/* Desktop Screen Focus Pill */}
       {!isMobile && (
         <div className="pointer-events-auto absolute bottom-6 right-6 z-20 hidden sm:flex items-center gap-2">
           <button

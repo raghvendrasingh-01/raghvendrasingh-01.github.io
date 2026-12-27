@@ -1,13 +1,13 @@
 {
-  "updatedAt": "2026-12-26T06:20:42.354Z",
+  "updatedAt": "2026-12-27T06:09:25.072Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 243,
-    "easy": 134,
-    "medium": 89,
-    "hard": 20,
+    "totalSolved": 252,
+    "easy": 136,
+    "medium": 94,
+    "hard": 22,
     "contests": 1,
     "rating": 1560,
     "ratingHistory": [
@@ -218,19 +218,21 @@
       "2026-12-22": 22,
       "2026-12-23": 15,
       "2026-12-24": 8,
-      "2026-12-25": 10
+      "2026-12-25": 10,
+      "2026-12-26": 17,
+      "2026-12-27": 4
     }
   },
   "codeforces": {
     "handle": "raghvendrasingh_01",
     "profileUrl": "https://codeforces.com/profile/raghvendrasingh_01",
-    "rankTitle": "Newbie",
-    "rating": 1000,
-    "maxRating": 1000,
-    "totalSolved": 118,
-    "contests": 3,
+    "rankTitle": "Pupil",
+    "rating": 1203,
+    "maxRating": 1203,
+    "totalSolved": 121,
+    "contests": 4,
     "difficultyBuckets": {
-      "low": 117,
+      "low": 120,
       "mid": 1,
       "high": 0
     },
@@ -249,6 +251,11 @@
         "contestName": "Codeforces Round 1143 (Div. 3)",
         "rating": 1000,
         "timestamp": 1798132500
+      },
+      {
+        "contestName": "Codeforces Round 1144 (Div. 2)",
+        "rating": 1203,
+        "timestamp": 1798303500
       }
     ],
     "calendar": {
@@ -311,13 +318,14 @@
       "2026-12-22": 6,
       "2026-12-23": 4,
       "2026-12-24": 2,
-      "2026-12-25": 5
+      "2026-12-25": 5,
+      "2026-12-26": 4
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 797,
+    "totalContributions": 841,
     "publicRepos": 21,
     "totalStars": 47,
     "followers": 8,
@@ -454,7 +462,8 @@
       "2026-12-23": 25,
       "2026-12-24": 17,
       "2026-12-25": 20,
-      "2026-12-26": 4
+      "2026-12-26": 46,
+      "2026-12-27": 2
     }
   }
 }

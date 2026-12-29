@@ -20,6 +20,26 @@ const Navbar = () => {
   const { activeStage, soundEnabled, toggleSound, jumpToStage, introPhase } =
     useExperience();
   const introHidden = introPhase === "drawing";
+  const hatStyle =
+    introPhase === "done"
+      ? undefined
+      : {
+          opacity: introHidden ? 0 : 1,
+          transition: introHidden ? "none" : "opacity 150ms linear 600ms",
+        };
+  const navChromeStyle =
+    introPhase === "done"
+      ? undefined
+      : {
+          opacity: introHidden ? 0 : 1,
+          transform: introHidden
+            ? "translate3d(0, -10px, 0)"
+            : "translate3d(0, 0, 0)",
+          transition: introHidden
+            ? "none"
+            : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 140ms",
+          pointerEvents: introHidden ? ("none" as const) : ("auto" as const),
+        };
 
   const activeNavId = PORTFOLIO_STAGES[activeStage]?.id || "";
   const isMac =
@@ -65,16 +85,7 @@ const Navbar = () => {
       style={
         introPhase === "done"
           ? undefined
-          : {
-              opacity: introHidden ? 0 : 1,
-              transform: introHidden
-                ? "translate3d(0, -14px, 0)"
-                : "translate3d(0, 0, 0)",
-              transition: introHidden
-                ? "none"
-                : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 120ms, transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms",
-              pointerEvents: introHidden ? "none" : "auto",
-            }
+          : { pointerEvents: introHidden ? "none" : "auto" }
       }
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
@@ -93,9 +104,14 @@ const Navbar = () => {
           <img
             src="/straw-hat.webp"
             alt="Luffy Straw Hat"
+            data-navbar-hat="true"
             className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_0_8px_rgba(255,122,26,0.35)] transition-transform duration-200 hover:scale-105"
+            style={hatStyle}
           />
-          <p className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]">
+          <p
+            className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]"
+            style={navChromeStyle}
+          >
             {config.html.fullName}
           </p>
         </Link>
@@ -107,6 +123,7 @@ const Navbar = () => {
               ? "bg-[#121110]/85 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md"
               : "bg-transparent"
           }`}
+          style={navChromeStyle}
         >
           {navLinks.map((nav) => {
             const isActive = activeNavId === nav.id;
@@ -290,7 +307,10 @@ const Navbar = () => {
           </li>
         </ul>
 
-        <div className="flex flex-1 items-center justify-end gap-2 md:hidden">
+        <div
+          className="flex flex-1 items-center justify-end gap-2 md:hidden"
+          style={navChromeStyle}
+        >
           <button
             type="button"
             aria-label="Open command palette"

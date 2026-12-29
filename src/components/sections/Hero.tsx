@@ -134,29 +134,19 @@ const Hero = () => {
             </div>
 
             <div className="max-w-3xl">
-              <h1 className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
-                <span
-                  style={
-                    introPhase === "done"
-                      ? undefined
-                      : {
-                          opacity: introHidden ? 0 : 1,
-                          transition: introHidden
-                            ? "none"
-                            : "opacity 540ms cubic-bezier(0.22, 1, 0.36, 1) 180ms",
-                        }
-                  }
-                >
-                  Hi, I&apos;m{" "}
-                </span>
-                <span
-                  className="text-[#FF7A1A]"
-                  style={heroNameHidden ? { opacity: 0 } : undefined}
-                >
-                  <span data-hero-name="first" className="inline-block">
+              <h1
+                data-hero-lockup="true"
+                className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]"
+                style={heroNameHidden ? { opacity: 0 } : undefined}
+              >
+                <span data-hero-part="hi" className="inline-block">
+                  Hi, I&apos;m
+                </span>{" "}
+                <span className="text-[#FF7A1A]">
+                  <span data-hero-part="first" className="inline-block">
                     {firstName}
                   </span>{" "}
-                  <span data-hero-name="last" className="inline-block">
+                  <span data-hero-part="last" className="inline-block">
                     {lastName}
                   </span>
                 </span>

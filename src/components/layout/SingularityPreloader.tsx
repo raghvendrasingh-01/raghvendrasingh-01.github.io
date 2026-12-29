@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, useRef } from "react";
 
 import { config } from "../../constants/config";
 import { useExperienceControls } from "../../context/ExperienceContext";
@@ -11,15 +11,24 @@ const REDUCED_MOTION_FADE_OUT_MS = 200;
 const DRAW_START_DELAY_MS = 150;
 const CENTER_DRAW_DURATION_MS = 1750;
 const FLIP_GLIDE_MS = 750;
+const HAT_CROSSFADE_MS = 150;
 const HARD_CAP_MS = 5800;
 const SKIP_REVEAL_MS = 3200;
+const CENTER_HAT_PX_DESKTOP = 160;
+const CENTER_HAT_PX_MOBILE = 115;
+const HAT_VIS_LEFT = 0.04;
+const HAT_VIS_RIGHT = 0.981;
+const HAT_VIS_BOTTOM = 0.824;
+const HAT_VIS_SPAN_X = HAT_VIS_RIGHT - HAT_VIS_LEFT;
 
-const HERO_NAME_CLASSES =
-  "font-display uppercase tracking-[-0.03em] text-[#FF7A1A] text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px] whitespace-nowrap";
+const HERO_LOCKUP_BASE_CLASSES =
+  "font-display uppercase tracking-[-0.03em] text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px] whitespace-nowrap";
 
 const nameParts = config.hero.name.trim().split(/\s+/);
+const HI_WORD = "HI, I'M";
 const FIRST_WORD = (nameParts[0] || "Raghvendra").toUpperCase();
 const LAST_WORD = (nameParts.slice(1).join(" ") || "Singh").toUpperCase();
+const HI_CHARS = HI_WORD.split("");
 const FIRST_CHARS = FIRST_WORD.split("");
 const LAST_CHARS = LAST_WORD.split("");
 
@@ -29,22 +38,36 @@ interface FlipPose {
   scale: number;
 }
 
-interface WordPoses {
+interface DualFlipPoses {
+  hatBoxSize: number;
+  hat: { start: FlipPose; end: FlipPose };
+  hi: { start: FlipPose; end: FlipPose };
   first: { start: FlipPose; end: FlipPose };
   last: { start: FlipPose; end: FlipPose };
 }
 
-const getDefaultPoses = (): WordPoses => {
+const getDefaultPoses = (): DualFlipPoses => {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  const isDesktop = vw >= 768;
+  const hatBoxSize = isDesktop ? CENTER_HAT_PX_DESKTOP : CENTER_HAT_PX_MOBILE;
   return {
+    hatBoxSize,
+    hat: {
+      start: { x: (vw - hatBoxSize) / 2, y: vh * 0.5 - hatBoxSize - 24, scale: 1 },
+      end: { x: 64, y: 22, scale: 40 / hatBoxSize },
+    },
+    hi: {
+      start: { x: vw * 0.5 - 100, y: vh * 0.5 - 30, scale: 1 },
+      end: { x: 112, y: 110, scale: 1 },
+    },
     first: {
-      start: { x: vw * 0.5 - 220, y: vh * 0.5 - 70, scale: 1 },
-      end: { x: vw * 0.15, y: 110, scale: 1 },
+      start: { x: vw * 0.5 - 220, y: vh * 0.5 + 38, scale: 1 },
+      end: { x: 112, y: 178, scale: 1 },
     },
     last: {
-      start: { x: vw * 0.5 - 120, y: vh * 0.5 + 10, scale: 1 },
-      end: { x: vw * 0.15, y: 180, scale: 1 },
+      start: { x: vw * 0.5 - 120, y: vh * 0.5 + 106, scale: 1 },
+      end: { x: 112, y: 248, scale: 1 },
     },
   };
 };
@@ -65,53 +88,92 @@ const SingularityPreloader = () => {
   const [gliding, setGliding] = useState(false);
   const [reducedPhase, setReducedPhase] = useState<"in" | "out">("in");
   const [showSkip, setShowSkip] = useState(false);
-  const [poses, setPoses] = useState<WordPoses>(getDefaultPoses);
+  const [poses, setPoses] = useState<DualFlipPoses>(getDefaultPoses);
 
-  const firstRef = useRef<HTMLDivElement | null>(null);
-  const lastRef = useRef<HTMLDivElement | null>(null);
   const finishRef = useRef<(() => void) | null>(null);
 
-  const measurePoses = useCallback((): WordPoses | null => {
-    const firstTarget = document.querySelector<HTMLElement>(
-      '[data-hero-name="first"]'
-    );
-    const lastTarget = document.querySelector<HTMLElement>(
-      '[data-hero-name="last"]'
-    );
-    if (!firstTarget || !lastTarget) return null;
+  const measurePoses = useCallback((): DualFlipPoses | null => {
+    const hatTarget = document.querySelector<HTMLElement>('[data-navbar-hat="true"]');
+    const hiTarget = document.querySelector<HTMLElement>('[data-hero-part="hi"]');
+    const firstTarget = document.querySelector<HTMLElement>('[data-hero-part="first"]');
+    const lastTarget = document.querySelector<HTMLElement>('[data-hero-part="last"]');
+    if (!hatTarget || !hiTarget || !firstTarget || !lastTarget) return null;
 
+    const hatRect = hatTarget.getBoundingClientRect();
+    const hiRect = hiTarget.getBoundingClientRect();
     const firstRect = firstTarget.getBoundingClientRect();
     const lastRect = lastTarget.getBoundingClientRect();
-    if (firstRect.width <= 0 || lastRect.width <= 0) return null;
+    if (hatRect.width <= 0 || firstRect.width <= 0 || lastRect.width <= 0) return null;
 
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const desiredScale = vw >= 768 ? 1.24 : 0.96;
-    const maxScaleByWidth = (vw * 0.88) / Math.max(firstRect.width, lastRect.width);
+    const isDesktop = vw >= 768;
+    const desiredScale = isDesktop ? 1.08 : 0.88;
+    const maxScaleByWidth = (vw * 0.88) / Math.max(firstRect.width, lastRect.width, hiRect.width);
     const startScale = Math.max(0.5, Math.min(desiredScale, maxScaleByWidth));
 
-    const lineGap = firstRect.height * 0.96 * startScale;
-    const totalHeight = firstRect.height * startScale + lastRect.height * startScale * 0.96;
-    const blockTop = (vh - totalHeight) / 2;
+    const hiLineH = hiRect.height * startScale * 0.94;
+    const firstLineH = firstRect.height * startScale * 0.94;
+    const lastLineH = lastRect.height * startScale;
 
-    const firstStart: FlipPose = {
-      x: (vw - firstRect.width * startScale) / 2,
-      y: blockTop,
-      scale: startScale,
-    };
-    const lastStart: FlipPose = {
-      x: (vw - lastRect.width * startScale) / 2,
-      y: blockTop + lineGap,
-      scale: startScale,
-    };
+    const totalH = hiLineH + firstLineH + lastLineH;
+    const hiTop = (vh - totalH) / 2 + (isDesktop ? 16 : 8);
+    const firstTop = hiTop + hiLineH;
+    const lastTop = firstTop + firstLineH;
 
-    const next: WordPoses = {
+    const hiX = (vw - hiRect.width * startScale) / 2;
+    const firstX = (vw - firstRect.width * startScale) / 2;
+    const lastX = (vw - lastRect.width * startScale) / 2;
+
+    const rawHatBox = isDesktop ? CENTER_HAT_PX_DESKTOP : CENTER_HAT_PX_MOBILE;
+    const clearanceToHi = isDesktop ? 24 : 6;
+    const leftOverhang = isDesktop ? -62 : 0;
+    const desiredHatVisLeft = Math.max(8, firstX - leftOverhang);
+    const maxHatVisWidth = Math.max(48, hiX - clearanceToHi - desiredHatVisLeft);
+    const hatBoxSize = Math.min(rawHatBox, maxHatVisWidth / HAT_VIS_SPAN_X);
+    const hatVisWidth = hatBoxSize * HAT_VIS_SPAN_X;
+    const maxHatVisLeft = hiX - clearanceToHi - hatVisWidth;
+    const hatVisLeft = Math.min(desiredHatVisLeft, maxHatVisLeft);
+    const hatX = hatVisLeft - hatBoxSize * HAT_VIS_LEFT;
+    const hatVisBottom = firstTop + firstRect.height * startScale * 0.2;
+    const hatY = hatVisBottom - hatBoxSize * HAT_VIS_BOTTOM;
+
+    const next: DualFlipPoses = {
+      hatBoxSize,
+      hat: {
+        start: {
+          x: hatX,
+          y: hatY,
+          scale: 1,
+        },
+        end: {
+          x: hatRect.left,
+          y: hatRect.top,
+          scale: hatRect.width / hatBoxSize,
+        },
+      },
+      hi: {
+        start: {
+          x: hiX,
+          y: hiTop,
+          scale: startScale,
+        },
+        end: { x: hiRect.left, y: hiRect.top, scale: 1 },
+      },
       first: {
-        start: firstStart,
+        start: {
+          x: firstX,
+          y: firstTop,
+          scale: startScale,
+        },
         end: { x: firstRect.left, y: firstRect.top, scale: 1 },
       },
       last: {
-        start: lastStart,
+        start: {
+          x: lastX,
+          y: lastTop,
+          scale: startScale,
+        },
         end: { x: lastRect.left, y: lastRect.top, scale: 1 },
       },
     };
@@ -314,15 +376,29 @@ const SingularityPreloader = () => {
           pointerEvents: "none",
         }}
       >
-        <span className={HERO_NAME_CLASSES}>{FIRST_WORD}</span>
-        <span className={HERO_NAME_CLASSES}>{LAST_WORD}</span>
+        <div className="relative flex flex-col items-center">
+          <div className="relative flex w-full items-end justify-center">
+            <img
+              src="/straw-hat.webp"
+              alt=""
+              className="pointer-events-none absolute -left-3 bottom-[-10px] h-24 w-24 object-contain sm:-left-6 sm:bottom-[-18px] sm:h-36 sm:w-36"
+            />
+            <span className={`${HERO_LOCKUP_BASE_CLASSES} text-[#F5F0E6]`}>{HI_WORD}</span>
+          </div>
+          <span className={`${HERO_LOCKUP_BASE_CLASSES} text-[#FF7A1A]`}>{FIRST_WORD}</span>
+          <span className={`${HERO_LOCKUP_BASE_CLASSES} text-[#FF7A1A]`}>{LAST_WORD}</span>
+        </div>
       </div>
     );
   }
 
+  const hatPose = gliding ? poses.hat.end : poses.hat.start;
+  const hiPose = gliding ? poses.hi.end : poses.hi.start;
   const firstPose = gliding ? poses.first.end : poses.first.start;
   const lastPose = gliding ? poses.last.end : poses.last.start;
   const glideTransition = `transform ${FLIP_GLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
+  const hatCrossfadeDelay = FLIP_GLIDE_MS - HAT_CROSSFADE_MS;
+  const hatTransition = `${glideTransition}, opacity ${HAT_CROSSFADE_MS}ms linear ${hatCrossfadeDelay}ms`;
 
   return (
     <div
@@ -344,7 +420,7 @@ const SingularityPreloader = () => {
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[260px] w-[min(96vw,860px)] -translate-x-1/2 -translate-y-1/2"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[460px] w-[min(96vw,860px)] -translate-x-1/2 -translate-y-1/2"
         style={{
           opacity: gliding ? 0 : 1,
           transition: "opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)",
@@ -354,9 +430,70 @@ const SingularityPreloader = () => {
       />
 
       <div
-        ref={firstRef}
         aria-hidden="true"
-        className={`${HERO_NAME_CLASSES} pointer-events-none fixed left-0 top-0`}
+        data-preloader-hat="true"
+        className="pointer-events-none fixed left-0 top-0"
+        style={{
+          width: `${poses.hatBoxSize}px`,
+          height: `${poses.hatBoxSize}px`,
+          opacity: gliding ? 0 : 1,
+          transformOrigin: "left top",
+          transform: `translate3d(${hatPose.x}px, ${hatPose.y}px, 0) scale(${hatPose.scale})`,
+          transition: gliding ? hatTransition : "none",
+          willChange: "transform, opacity",
+        }}
+      >
+        <div
+          className={
+            drawStarted || gliding
+              ? "intro-hat-in intro-hat-in-active h-full w-full"
+              : "intro-hat-in h-full w-full"
+          }
+        >
+          <img
+            src="/straw-hat.gif"
+            alt=""
+            className="h-full w-full object-contain drop-shadow-[0_0_16px_rgba(255,122,26,0.35)]"
+          />
+        </div>
+      </div>
+
+      <div
+        aria-hidden="true"
+        data-preloader-part="hi"
+        className={`${HERO_LOCKUP_BASE_CLASSES} pointer-events-none fixed left-0 top-0 text-[#F5F0E6]`}
+        style={{
+          transformOrigin: "left top",
+          transform: `translate3d(${hiPose.x}px, ${hiPose.y}px, 0) scale(${hiPose.scale})`,
+          transition: gliding ? glideTransition : "none",
+          willChange: "transform",
+        }}
+      >
+        {gliding
+          ? HI_WORD
+          : HI_CHARS.map((char, idx) => (
+              <span
+                key={idx}
+                className={
+                  drawStarted
+                    ? "hero-intro-char hero-intro-char-white-active"
+                    : "hero-intro-char"
+                }
+                style={
+                  drawStarted
+                    ? { animationDelay: `${idx * 42}ms` }
+                    : undefined
+                }
+              >
+                {char === " " ? "\u00A0" : char}
+              </span>
+            ))}
+      </div>
+
+      <div
+        aria-hidden="true"
+        data-preloader-part="first"
+        className={`${HERO_LOCKUP_BASE_CLASSES} pointer-events-none fixed left-0 top-0 text-[#FF7A1A]`}
         style={{
           transformOrigin: "left top",
           transform: `translate3d(${firstPose.x}px, ${firstPose.y}px, 0) scale(${firstPose.scale})`,
@@ -376,7 +513,7 @@ const SingularityPreloader = () => {
                 }
                 style={
                   drawStarted
-                    ? { animationDelay: `${idx * 68}ms` }
+                    ? { animationDelay: `${220 + idx * 62}ms` }
                     : undefined
                 }
               >
@@ -386,9 +523,9 @@ const SingularityPreloader = () => {
       </div>
 
       <div
-        ref={lastRef}
         aria-hidden="true"
-        className={`${HERO_NAME_CLASSES} pointer-events-none fixed left-0 top-0`}
+        data-preloader-part="last"
+        className={`${HERO_LOCKUP_BASE_CLASSES} pointer-events-none fixed left-0 top-0 text-[#FF7A1A]`}
         style={{
           transformOrigin: "left top",
           transform: `translate3d(${lastPose.x}px, ${lastPose.y}px, 0) scale(${lastPose.scale})`,
@@ -408,7 +545,7 @@ const SingularityPreloader = () => {
                 }
                 style={
                   drawStarted
-                    ? { animationDelay: `${620 + idx * 78}ms` }
+                    ? { animationDelay: `${760 + idx * 72}ms` }
                     : undefined
                 }
               >

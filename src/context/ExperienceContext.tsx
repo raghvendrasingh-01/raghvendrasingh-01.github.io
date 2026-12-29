@@ -35,6 +35,7 @@ export const PORTFOLIO_STAGES: StageMeta[] = [
 ];
 
 export type SingularityMode = "black" | "white";
+export type IntroPhase = "drawing" | "revealing" | "done";
 
 export interface ScrollMetrics {
   progress: number;
@@ -60,6 +61,8 @@ interface ExperienceContextValue {
   terminalRequestId: number;
   requestOpenTerminal: () => void;
   jumpToStage: (stageId: string) => void;
+  introPhase: IntroPhase;
+  setIntroPhase: Dispatch<SetStateAction<IntroPhase>>;
 }
 
 const fallbackScrollRef: MutableRefObject<ScrollMetrics> = {
@@ -88,6 +91,8 @@ const ExperienceControlsContext = createContext<
   terminalRequestId: 0,
   requestOpenTerminal: () => {},
   jumpToStage: () => {},
+  introPhase: "done",
+  setIntroPhase: () => {},
 });
 
 const ExperienceSingularityContext = createContext<SingularityMode>("black");
@@ -108,6 +113,8 @@ const ExperienceContext = createContext<ExperienceContextValue>({
   terminalRequestId: 0,
   requestOpenTerminal: () => {},
   jumpToStage: () => {},
+  introPhase: "done",
+  setIntroPhase: () => {},
 });
 
 export const useExperienceControls = () =>
@@ -142,6 +149,13 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
     useState<SingularityMode>("black");
   const [screenFocused, setScreenFocused] = useState(false);
   const [terminalRequestId, setTerminalRequestId] = useState(0);
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => {
+    if (typeof window === "undefined") return "done";
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    if (reduced || win.__raghavPreloaderDone) return "done";
+    return "drawing";
+  });
   const jumpCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -467,6 +481,8 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       terminalRequestId,
       requestOpenTerminal,
       jumpToStage,
+      introPhase,
+      setIntroPhase,
     }),
     [
       soundEnabledState,
@@ -480,6 +496,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       terminalRequestId,
       requestOpenTerminal,
       jumpToStage,
+      introPhase,
     ]
   );
 

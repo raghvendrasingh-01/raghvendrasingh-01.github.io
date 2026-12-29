@@ -17,8 +17,9 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const dropdownRef = useRef<HTMLLIElement>(null);
 
-  const { activeStage, soundEnabled, toggleSound, jumpToStage } =
+  const { activeStage, soundEnabled, toggleSound, jumpToStage, introPhase } =
     useExperience();
+  const introHidden = introPhase === "drawing";
 
   const activeNavId = PORTFOLIO_STAGES[activeStage]?.id || "";
   const isMac =
@@ -61,6 +62,20 @@ const Navbar = () => {
   return (
     <nav
       className={`${styles.paddingX} fixed top-0 z-40 flex w-full items-center bg-transparent py-4`}
+      style={
+        introPhase === "done"
+          ? undefined
+          : {
+              opacity: introHidden ? 0 : 1,
+              transform: introHidden
+                ? "translate3d(0, -14px, 0)"
+                : "translate3d(0, 0, 0)",
+              transition: introHidden
+                ? "none"
+                : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 120ms, transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 120ms",
+              pointerEvents: introHidden ? "none" : "auto",
+            }
+      }
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
         <Link

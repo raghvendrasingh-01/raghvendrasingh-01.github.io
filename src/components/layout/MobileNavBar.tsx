@@ -10,12 +10,24 @@ const NAV_ITEMS = [
 ] as const;
 
 const MobileNavBar = () => {
-  const { activeStage, jumpToStage } = useExperience();
+  const { activeStage, jumpToStage, introPhase } = useExperience();
+  const introHidden = introPhase === "drawing";
 
   return (
     <nav
       aria-label="Mobile Navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E8B86D]/20 bg-[#0E0D0C]/95 pb-[env(safe-area-inset-bottom)] md:hidden"
+      style={
+        introPhase === "done"
+          ? undefined
+          : {
+              opacity: introHidden ? 0 : 1,
+              transition: introHidden
+                ? "none"
+                : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 160ms",
+              pointerEvents: introHidden ? "none" : "auto",
+            }
+      }
     >
       <div className="grid grid-cols-5 items-center px-2 py-1.5">
         {NAV_ITEMS.map((item) => {

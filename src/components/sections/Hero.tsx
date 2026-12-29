@@ -38,8 +38,14 @@ const Hero = () => {
     setScreenFocused,
     requestOpenTerminal,
     jumpToStage,
+    introPhase,
   } = useExperienceControls();
 
+  const introHidden = introPhase === "drawing";
+  const heroNameHidden = introPhase !== "done";
+  const nameParts = config.hero.name.trim().split(/\s+/);
+  const firstName = nameParts[0] || "Raghvendra";
+  const lastName = nameParts.slice(1).join(" ") || "Singh";
   const spatialPinned = !classicView && !prefersReducedMotion && !isMobile;
 
   const { scrollYProgress } = useScroll({
@@ -101,29 +107,116 @@ const Hero = () => {
                 ? "pointer-events-none -translate-y-6 scale-95 opacity-0"
                 : "opacity-100"
             }`}
+            style={
+              introPhase === "done"
+                ? undefined
+                : { pointerEvents: introHidden ? "none" : undefined }
+            }
           >
-            <div className="mt-3 flex flex-col items-center justify-center">
+            <div
+              className="mt-3 flex flex-col items-center justify-center"
+              style={
+                introPhase === "done"
+                  ? undefined
+                  : {
+                      opacity: introHidden ? 0 : 1,
+                      transform: introHidden
+                        ? "translate3d(0, 14px, 0)"
+                        : "translate3d(0, 0, 0)",
+                      transition: introHidden
+                        ? "none"
+                        : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 140ms",
+                    }
+              }
+            >
               <div className="h-4 w-4 rounded-full bg-[#FF7A1A] shadow-[0_0_16px_#FF7A1A] sm:h-5 sm:w-5" />
               <div className="violet-gradient h-28 w-1 sm:h-48" />
             </div>
 
             <div className="max-w-3xl">
               <h1 className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]">
-                Hi, I'm <span className="text-[#FF7A1A]">{config.hero.name}</span>
+                <span
+                  style={
+                    introPhase === "done"
+                      ? undefined
+                      : {
+                          opacity: introHidden ? 0 : 1,
+                          transition: introHidden
+                            ? "none"
+                            : "opacity 540ms cubic-bezier(0.22, 1, 0.36, 1) 180ms",
+                        }
+                  }
+                >
+                  Hi, I&apos;m{" "}
+                </span>
+                <span
+                  className="text-[#FF7A1A]"
+                  style={heroNameHidden ? { opacity: 0 } : undefined}
+                >
+                  <span data-hero-name="first" className="inline-block">
+                    {firstName}
+                  </span>{" "}
+                  <span data-hero-name="last" className="inline-block">
+                    {lastName}
+                  </span>
+                </span>
               </h1>
-              <p className="font-sans text-[#D6CFC2] mt-2 text-[14px] font-medium leading-[22px] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]">
+              <p
+                className="font-sans text-[#D6CFC2] mt-2 text-[14px] font-medium leading-[22px] xs:text-[16px] sm:text-[19px] sm:leading-[27px] lg:text-[22px] lg:leading-[30px]"
+                style={
+                  introPhase === "done"
+                    ? undefined
+                    : {
+                        opacity: introHidden ? 0 : 1,
+                        transform: introHidden
+                          ? "translate3d(0, 14px, 0)"
+                          : "translate3d(0, 0, 0)",
+                        transition: introHidden
+                          ? "none"
+                          : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 210ms, transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 210ms",
+                      }
+                }
+              >
                 {config.hero.p[0]} <br className="hidden sm:block" />
                 {config.hero.p[1]}
               </p>
 
-              <p className="mt-2 font-mono text-[10.5px] font-medium tracking-wide text-[#E8B86D]/90 sm:text-xs">
+              <p
+                className="mt-2 font-mono text-[10.5px] font-medium tracking-wide text-[#E8B86D]/90 sm:text-xs"
+                style={
+                  introPhase === "done"
+                    ? undefined
+                    : {
+                        opacity: introHidden ? 0 : 1,
+                        transform: introHidden
+                          ? "translate3d(0, 12px, 0)"
+                          : "translate3d(0, 0, 0)",
+                        transition: introHidden
+                          ? "none"
+                          : "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) 250ms, transform 560ms cubic-bezier(0.22, 1, 0.36, 1) 250ms",
+                      }
+                }
+              >
                 IIIT Bhubaneswar · {CGPA} CGPA · Open Source · {cpSolved}+ CP
               </p>
 
               <div
                 className={`mt-3.5 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-2.5 ${
-                  screenFocused ? "pointer-events-none" : "pointer-events-auto"
+                  screenFocused || introHidden ? "pointer-events-none" : "pointer-events-auto"
                 }`}
+                style={
+                  introPhase === "done"
+                    ? undefined
+                    : {
+                        opacity: introHidden ? 0 : 1,
+                        transform: introHidden
+                          ? "translate3d(0, 12px, 0)"
+                          : "translate3d(0, 0, 0)",
+                        transition: introHidden
+                          ? "none"
+                          : "opacity 520ms cubic-bezier(0.22, 1, 0.36, 1) 290ms, transform 560ms cubic-bezier(0.22, 1, 0.36, 1) 290ms",
+                      }
+                }
               >
                 <button
                   type="button"
@@ -193,11 +286,29 @@ const Hero = () => {
           </div>
         </motion.div>
 
-        <ComputersCanvas />
+        <div
+          className="h-full w-full"
+          style={
+            introPhase === "done"
+              ? undefined
+              : {
+                  opacity: introHidden ? 0 : 1,
+                  transform: introHidden
+                    ? "translate3d(0, 28px, 0) scale(0.965)"
+                    : "translate3d(0, 0, 0) scale(1)",
+                  transition: introHidden
+                    ? "none"
+                    : "opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 780ms cubic-bezier(0.22, 1, 0.36, 1)",
+                  pointerEvents: introHidden ? "none" : "auto",
+                }
+          }
+        >
+          <ComputersCanvas />
+        </div>
 
         <motion.div
           style={spatialPinned ? { opacity: scrollHintOpacity } : { opacity: 1 }}
-          className={`pointer-events-none absolute bottom-5 z-20 hidden w-full items-center justify-center transition-opacity duration-300 sm:flex ${
+          className={`pointer-events-none absolute bottom-5 z-20 hidden w-full items-center justify-center sm:flex ${
             screenFocused ? "opacity-0" : "opacity-100"
           }`}
         >
@@ -207,10 +318,20 @@ const Hero = () => {
             data-cursor-label="Scroll"
             onClick={() => jumpToStage("about")}
             className={`cursor-target rounded-3xl bg-transparent ${
-              screenFocused
+              screenFocused || introHidden
                 ? "pointer-events-none"
                 : "pointer-events-auto cursor-pointer"
             }`}
+            style={
+              introPhase === "done"
+                ? undefined
+                : {
+                    opacity: introHidden ? 0 : 1,
+                    transition: introHidden
+                      ? "none"
+                      : "opacity 500ms cubic-bezier(0.22, 1, 0.36, 1) 260ms",
+                  }
+            }
           >
             <div className="border-[#E8B86D]/35 flex h-[54px] w-[30px] items-start justify-center rounded-3xl border-[3px] p-1.5 backdrop-blur-sm hover:border-[#FF7A1A]">
               <motion.div

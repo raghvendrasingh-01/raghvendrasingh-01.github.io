@@ -28,7 +28,9 @@ const SpatialHUD = () => {
     prefersReducedMotion,
     toggleClassicView,
     jumpToStage,
+    introPhase,
   } = useExperience();
+  const introHidden = introPhase === "drawing";
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
@@ -69,6 +71,17 @@ const SpatialHUD = () => {
       <aside
         aria-label="Spatial Journey Progress"
         className="group/hud fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end lg:flex"
+        style={
+          introPhase === "done"
+            ? undefined
+            : {
+                opacity: introHidden ? 0 : 1,
+                transition: introHidden
+                  ? "none"
+                  : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 180ms",
+                pointerEvents: introHidden ? "none" : "auto",
+              }
+        }
       >
         <div
           className={`flex flex-col items-end gap-2 rounded-2xl border bg-[#121110]/95 p-2.5 shadow-2xl transition-all duration-300 ${

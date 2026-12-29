@@ -1,461 +1,235 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { useProgress } from "@react-three/drei";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
+import { config } from "../../constants/config";
 import { useExperienceControls } from "../../context/ExperienceContext";
 
 let hasShownPreloader = false;
 
-const isMobileViewport = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(max-width: 500px)").matches;
+const REDUCED_MOTION_FADE_IN_MS = 120;
+const REDUCED_MOTION_HOLD_MS = 140;
+const REDUCED_MOTION_FADE_OUT_MS = 200;
+const DRAW_START_DELAY_MS = 150;
+const CENTER_DRAW_DURATION_MS = 1750;
+const FLIP_GLIDE_MS = 750;
+const HARD_CAP_MS = 5800;
+const SKIP_REVEAL_MS = 3200;
 
-const GLYPH_INDICES = [0, 1, 2, 3] as const;
+const HERO_NAME_CLASSES =
+  "font-display uppercase tracking-[-0.03em] text-[#FF7A1A] text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px] whitespace-nowrap";
 
-const getStageIndex = (progress: number) => {
-  if (progress < 25) return 0;
-  if (progress < 50) return 1;
-  if (progress < 75) return 2;
-  return 3;
-};
+const nameParts = config.hero.name.trim().split(/\s+/);
+const FIRST_WORD = (nameParts[0] || "Raghvendra").toUpperCase();
+const LAST_WORD = (nameParts.slice(1).join(" ") || "Singh").toUpperCase();
+const FIRST_CHARS = FIRST_WORD.split("");
+const LAST_CHARS = LAST_WORD.split("");
 
-const AMBER_STROKE = "#FF7A1A";
-const GUIDE_STROKE = "rgba(232, 184, 109, 0.2)";
+interface FlipPose {
+  x: number;
+  y: number;
+  scale: number;
+}
 
-const GRID_BG_STYLE = {
-  backgroundImage:
-    "linear-gradient(to right, rgba(232, 184, 109, 0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(232, 184, 109, 0.06) 1px, transparent 1px)",
-  backgroundSize: "72px 72px",
-};
+interface WordPoses {
+  first: { start: FlipPose; end: FlipPose };
+  last: { start: FlipPose; end: FlipPose };
+}
 
-const CircleGlyph = () => (
-  <motion.svg
-    key="glyph-circle"
-    viewBox="0 0 100 100"
-    className="h-[84px] w-[84px] overflow-visible"
-    initial={{ opacity: 0, scale: 0.9 }}
-    animate={{ opacity: 1, scale: 1, transition: { duration: 0.1 } }}
-    exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.07 } }}
-  >
-    <circle
-      cx="50"
-      cy="50"
-      r="30"
-      stroke={GUIDE_STROKE}
-      strokeWidth="1.2"
-      fill="none"
-    />
-    <motion.g
-      style={{ transformOrigin: "50px 50px" }}
-      initial={{ rotate: -90, scale: 0.92 }}
-      animate={{ rotate: 90, scale: [0.92, 1.04, 1] }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <motion.circle
-        cx="50"
-        cy="50"
-        r="30"
-        stroke={AMBER_STROKE}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      />
-    </motion.g>
-    <motion.g
-      style={{ transformOrigin: "50px 50px" }}
-      initial={{ rotate: -90, opacity: 0.4 }}
-      animate={{ rotate: 270, opacity: [0.4, 1, 0.9] }}
-      transition={{ duration: 0.36, ease: "easeOut" }}
-    >
-      <circle
-        cx="80"
-        cy="50"
-        r="3.1"
-        fill="#F5F0E6"
-      />
-    </motion.g>
-  </motion.svg>
-);
-
-const TriangleGlyph = () => {
-  const vertices: Array<[number, number]> = [
-    [50, 17],
-    [79, 67],
-    [21, 67],
-  ];
-  return (
-    <motion.svg
-      key="glyph-triangle"
-      viewBox="0 0 100 100"
-      className="h-[84px] w-[84px] overflow-visible"
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1, transition: { duration: 0.1 } }}
-      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.07 } }}
-    >
-      <path
-        d="M 50 17 L 79 67 L 21 67 Z"
-        stroke={GUIDE_STROKE}
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <motion.g
-        style={{ transformOrigin: "50px 50px" }}
-        initial={{ rotate: -32, scale: 0.84 }}
-        animate={{ rotate: 0, scale: 1 }}
-        transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <motion.path
-          d="M 50 17 L 79 67 L 21 67 Z"
-          stroke={AMBER_STROKE}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.28, ease: "easeOut" }}
-        />
-        {vertices.map(([vx, vy], idx) => (
-          <motion.circle
-            key={idx}
-            cx={vx}
-            cy={vy}
-            r="2.6"
-            fill="#FF7A1A"
-            style={{
-              transformOrigin: `${vx}px ${vy}px`,
-            }}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: [0, 1.45, 1], opacity: [0, 1, 0.9] }}
-            transition={{ delay: 0.12 + idx * 0.04, duration: 0.2 }}
-          />
-        ))}
-      </motion.g>
-    </motion.svg>
-  );
-};
-
-const StarGlyph = () => (
-  <motion.svg
-    key="glyph-star"
-    viewBox="0 0 100 100"
-    className="h-[84px] w-[84px] overflow-visible"
-    initial={{ opacity: 0, scale: 0.9 }}
-    animate={{ opacity: 1, scale: 1, transition: { duration: 0.1 } }}
-    exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.07 } }}
-  >
-    <path
-      d="M 50 17 L 57.9 39.1 L 81.4 39.8 L 62.8 54.2 L 69.4 76.7 L 50 63.5 L 30.6 76.7 L 37.2 54.2 L 18.6 39.8 L 42.1 39.1 Z"
-      stroke={GUIDE_STROKE}
-      strokeWidth="1.2"
-      strokeLinejoin="round"
-      fill="none"
-    />
-    <motion.g
-      style={{ transformOrigin: "50px 50px" }}
-      initial={{ rotate: -40, scale: 0.82 }}
-      animate={{ rotate: 0, scale: [0.82, 1.08, 1] }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <motion.path
-        d="M 50 17 L 57.9 39.1 L 81.4 39.8 L 62.8 54.2 L 69.4 76.7 L 50 63.5 L 30.6 76.7 L 37.2 54.2 L 18.6 39.8 L 42.1 39.1 Z"
-        stroke={AMBER_STROKE}
-        strokeWidth="2.4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-        initial={{ pathLength: 0 }}
-        animate={{ pathLength: 1 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-      />
-      <motion.g
-        style={{ transformOrigin: "50px 50px" }}
-        initial={{ scale: 0.3, opacity: 0 }}
-        animate={{ scale: [0.3, 1.15, 0.65], opacity: [0, 0.95, 0.35] }}
-        transition={{ delay: 0.1, duration: 0.24, ease: "easeOut" }}
-      >
-        <line
-          x1="50"
-          y1="41"
-          x2="50"
-          y2="59"
-          stroke="#F5F0E6"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-        <line
-          x1="41"
-          y1="50"
-          x2="59"
-          y2="50"
-          stroke="#F5F0E6"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-        />
-      </motion.g>
-    </motion.g>
-  </motion.svg>
-);
-
-const UmbrellaGlyph = () => {
-  const accentNodes: Array<[number, number]> = [
-    [50, 15],
-    [18, 52],
-    [82, 52],
-    [64, 74],
-  ];
-  const raindrops = [
-    { x1: 23, y1: 18, x2: 19, y2: 26, delay: 0 },
-    { x1: 77, y1: 16, x2: 73, y2: 24, delay: 0.1 },
-    { x1: 84, y1: 31, x2: 80, y2: 39, delay: 0.2 },
-  ];
-  return (
-    <motion.svg
-      key="glyph-umbrella"
-      viewBox="0 0 100 100"
-      className="h-[84px] w-[84px] overflow-visible"
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1, transition: { duration: 0.1 } }}
-      exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.07 } }}
-    >
-      <path
-        d="M 18 52 A 32 32 0 0 1 82 52 Q 74 44 66 52 Q 58 44 50 52 Q 42 44 34 52 Q 26 44 18 52 Z"
-        stroke={GUIDE_STROKE}
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-        fill="none"
-      />
-      <path
-        d="M 50 15 L 50 20 M 50 48 L 50 74 A 7 7 0 0 0 64 74"
-        stroke={GUIDE_STROKE}
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        fill="none"
-      />
-      <motion.g
-        style={{ transformOrigin: "50px 50px" }}
-        initial={{ rotate: -28, scale: 0.82 }}
-        animate={{ rotate: [0, 5, 0], scale: [0.82, 1.07, 1] }}
-        transition={{ duration: 0.36, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <motion.g
-          style={{ transformOrigin: "50px 44px" }}
-          initial={{ scaleX: 0.65 }}
-          animate={{ scaleX: 1 }}
-          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <motion.path
-            d="M 18 52 A 32 32 0 0 1 82 52 Q 74 44 66 52 Q 58 44 50 52 Q 42 44 34 52 Q 26 44 18 52 Z"
-            stroke={AMBER_STROKE}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 0.28, ease: "easeOut" }}
-          />
-        </motion.g>
-        <motion.path
-          d="M 50 15 L 50 20 M 50 48 L 50 74 A 7 7 0 0 0 64 74"
-          stroke={AMBER_STROKE}
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          fill="none"
-          initial={{ pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.26, delay: 0.05, ease: "easeOut" }}
-        />
-        {accentNodes.map(([nx, ny], idx) => (
-          <motion.circle
-            key={idx}
-            cx={nx}
-            cy={ny}
-            r="2.4"
-            fill={idx === 0 ? "#F5F0E6" : "#FF7A1A"}
-            style={{
-              transformOrigin: `${nx}px ${ny}px`,
-            }}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: [0, 1.4, 1], opacity: [0, 1, 0.9] }}
-            transition={{ delay: 0.14 + idx * 0.035, duration: 0.2 }}
-          />
-        ))}
-      </motion.g>
-      {raindrops.map((drop, idx) => (
-        <motion.line
-          key={idx}
-          x1={drop.x1}
-          y1={drop.y1}
-          x2={drop.x2}
-          y2={drop.y2}
-          stroke="rgba(232, 184, 109, 0.7)"
-          strokeWidth="1.4"
-          strokeLinecap="round"
-          initial={{ y: -6, opacity: 0 }}
-          animate={{ y: [-6, 10], opacity: [0, 1, 0] }}
-          transition={{
-            duration: 0.4,
-            delay: drop.delay,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-        />
-      ))}
-    </motion.svg>
-  );
-};
-
-const MiniGlyphIcon = ({
-  index,
-  active,
-  completed,
-}: {
-  index: number;
-  active: boolean;
-  completed: boolean;
-}) => {
-  const stroke = active || completed ? "#FF7A1A" : "rgba(232, 184, 109, 0.35)";
-  return (
-    <motion.div
-      animate={{ scale: active ? [1, 1.28, 1] : 1 }}
-      transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
-      className="flex h-6 w-6 items-center justify-center"
-    >
-      <svg viewBox="0 0 100 100" className="h-4 w-4 overflow-visible">
-        {index === 0 && (
-          <circle
-            cx="50"
-            cy="50"
-            r="30"
-            stroke={stroke}
-            strokeWidth="6"
-            fill="none"
-          />
-        )}
-        {index === 1 && (
-          <path
-            d="M 50 17 L 79 67 L 21 67 Z"
-            stroke={stroke}
-            strokeWidth="6"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        )}
-        {index === 2 && (
-          <path
-            d="M 50 17 L 57.9 39.1 L 81.4 39.8 L 62.8 54.2 L 69.4 76.7 L 50 63.5 L 30.6 76.7 L 37.2 54.2 L 18.6 39.8 L 42.1 39.1 Z"
-            stroke={stroke}
-            strokeWidth="5.5"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        )}
-        {index === 3 && (
-          <g>
-            <path
-              d="M 18 52 A 32 32 0 0 1 82 52 Q 74 44 66 52 Q 58 44 50 52 Q 42 44 34 52 Q 26 44 18 52 Z"
-              stroke={stroke}
-              strokeWidth="5.5"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <path
-              d="M 50 48 L 50 74 A 7 7 0 0 0 64 74"
-              stroke={stroke}
-              strokeWidth="5.5"
-              strokeLinecap="round"
-              fill="none"
-            />
-          </g>
-        )}
-      </svg>
-    </motion.div>
-  );
+const getDefaultPoses = (): WordPoses => {
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+  return {
+    first: {
+      start: { x: vw * 0.5 - 220, y: vh * 0.5 - 70, scale: 1 },
+      end: { x: vw * 0.15, y: 110, scale: 1 },
+    },
+    last: {
+      start: { x: vw * 0.5 - 120, y: vh * 0.5 + 10, scale: 1 },
+      end: { x: vw * 0.15, y: 180, scale: 1 },
+    },
+  };
 };
 
 const SingularityPreloader = () => {
-  const { classicView, prefersReducedMotion } = useExperienceControls();
-  const { progress: gltfProgress } = useProgress();
-  const gltfProgressRef = useRef(0);
-  gltfProgressRef.current = gltfProgress;
+  const { classicView, prefersReducedMotion, setIntroPhase } =
+    useExperienceControls();
 
   const [visible, setVisible] = useState(
+    () => typeof window !== "undefined" && !classicView && !hasShownPreloader
+  );
+  const [starsReady, setStarsReady] = useState(
     () =>
       typeof window !== "undefined" &&
-      !prefersReducedMotion &&
-      !classicView &&
-      !isMobileViewport() &&
-      !hasShownPreloader
+      Boolean((window as unknown as { __raghavStarsReady?: boolean }).__raghavStarsReady)
   );
-  const [splitting, setSplitting] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const [drawStarted, setDrawStarted] = useState(false);
+  const [gliding, setGliding] = useState(false);
+  const [reducedPhase, setReducedPhase] = useState<"in" | "out">("in");
   const [showSkip, setShowSkip] = useState(false);
+  const [poses, setPoses] = useState<WordPoses>(getDefaultPoses);
+
+  const firstRef = useRef<HTMLDivElement | null>(null);
+  const lastRef = useRef<HTMLDivElement | null>(null);
   const finishRef = useRef<(() => void) | null>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
+
+  const measurePoses = useCallback((): WordPoses | null => {
+    const firstTarget = document.querySelector<HTMLElement>(
+      '[data-hero-name="first"]'
+    );
+    const lastTarget = document.querySelector<HTMLElement>(
+      '[data-hero-name="last"]'
+    );
+    if (!firstTarget || !lastTarget) return null;
+
+    const firstRect = firstTarget.getBoundingClientRect();
+    const lastRect = lastTarget.getBoundingClientRect();
+    if (firstRect.width <= 0 || lastRect.width <= 0) return null;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const desiredScale = vw >= 768 ? 1.24 : 0.96;
+    const maxScaleByWidth = (vw * 0.88) / Math.max(firstRect.width, lastRect.width);
+    const startScale = Math.max(0.5, Math.min(desiredScale, maxScaleByWidth));
+
+    const lineGap = firstRect.height * 0.96 * startScale;
+    const totalHeight = firstRect.height * startScale + lastRect.height * startScale * 0.96;
+    const blockTop = (vh - totalHeight) / 2;
+
+    const firstStart: FlipPose = {
+      x: (vw - firstRect.width * startScale) / 2,
+      y: blockTop,
+      scale: startScale,
+    };
+    const lastStart: FlipPose = {
+      x: (vw - lastRect.width * startScale) / 2,
+      y: blockTop + lineGap,
+      scale: startScale,
+    };
+
+    const next: WordPoses = {
+      first: {
+        start: firstStart,
+        end: { x: firstRect.left, y: firstRect.top, scale: 1 },
+      },
+      last: {
+        start: lastStart,
+        end: { x: lastRect.left, y: lastRect.top, scale: 1 },
+      },
+    };
+    setPoses(next);
+    return next;
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!visible || prefersReducedMotion) return;
+    measurePoses();
+  }, [visible, prefersReducedMotion, measurePoses]);
 
   useEffect(() => {
-    if (prefersReducedMotion || classicView || isMobileViewport()) {
+    if (!visible || prefersReducedMotion || gliding) return undefined;
+    const onResize = () => {
+      measurePoses();
+    };
+    window.addEventListener("resize", onResize, { passive: true });
+    return () => window.removeEventListener("resize", onResize);
+  }, [visible, prefersReducedMotion, gliding, measurePoses]);
+
+  useEffect(() => {
+    if (classicView) {
+      setIntroPhase("done");
       setVisible(false);
     }
-  }, [prefersReducedMotion, classicView]);
+  }, [classicView, setIntroPhase]);
+
+  useEffect(() => {
+    if (starsReady || prefersReducedMotion || classicView) return undefined;
+    const onStarsReady = () => setStarsReady(true);
+    window.addEventListener("raghav:stars-ready", onStarsReady, { once: true });
+    const fallbackTimer = window.setTimeout(() => setStarsReady(true), 1400);
+    return () => {
+      window.removeEventListener("raghav:stars-ready", onStarsReady);
+      window.clearTimeout(fallbackTimer);
+    };
+  }, [starsReady, prefersReducedMotion, classicView]);
 
   useEffect(() => {
     const win = window as unknown as { __raghavPreloaderDone?: boolean };
     if (!visible) {
       win.__raghavPreloaderDone = true;
+      setIntroPhase("done");
       window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
       return undefined;
     }
 
     win.__raghavPreloaderDone = false;
+
+    if (prefersReducedMotion) {
+      hasShownPreloader = true;
+      setIntroPhase("done");
+      setReducedPhase("in");
+      const fadeOutTimer = window.setTimeout(() => {
+        setReducedPhase("out");
+      }, REDUCED_MOTION_FADE_IN_MS + REDUCED_MOTION_HOLD_MS);
+      const doneTimer = window.setTimeout(() => {
+        win.__raghavPreloaderDone = true;
+        window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
+        setVisible(false);
+      }, REDUCED_MOTION_FADE_IN_MS + REDUCED_MOTION_HOLD_MS + REDUCED_MOTION_FADE_OUT_MS);
+      return () => {
+        window.clearTimeout(fadeOutTimer);
+        window.clearTimeout(doneTimer);
+      };
+    }
+
+    setIntroPhase("drawing");
+
     let active = true;
-    let rafId = 0;
-    let exitBeatTimer = 0;
-    let unmountTimer = 0;
+    let finishing = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let startDelayTimer = 0;
+    let minDurationTimer = 0;
+    let glideDoneTimer = 0;
     let fontsReady = false;
     let desktopReady = Boolean(
       (window as unknown as { __raghavHeroReady?: boolean }).__raghavHeroReady
     );
     let minElapsed = false;
-    let startTime = 0;
-    let lastTick = 0;
-    let smoothValue = 0;
-    let maxShown = 0;
-    let lastProgressSetTime = 0;
 
     const finish = () => {
-      if (!active) return;
+      if (!active || finishing) return;
+      finishing = true;
       active = false;
       hasShownPreloader = true;
       setShowSkip(false);
-      if (rafId) window.cancelAnimationFrame(rafId);
-      maxShown = 100;
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = "scaleX(1)";
-      }
-      setProgress(100);
-      exitBeatTimer = window.setTimeout(() => {
-        setSplitting(true);
-        unmountTimer = window.setTimeout(() => {
-          win.__raghavPreloaderDone = true;
-          window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
-          setVisible(false);
-        }, 920);
-      }, 220);
+      measurePoses();
+      setGliding(true);
+      setIntroPhase("revealing");
+      glideDoneTimer = window.setTimeout(() => {
+        win.__raghavPreloaderDone = true;
+        setIntroPhase("done");
+        window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
+        setVisible(false);
+      }, FLIP_GLIDE_MS);
     };
 
     finishRef.current = finish;
 
+    const tryFinish = () => {
+      if (minElapsed && fontsReady && desktopReady) {
+        finish();
+      }
+    };
+
     const skipRevealTimer = window.setTimeout(() => {
       if (active) setShowSkip(true);
-    }, 1200);
+    }, SKIP_REVEAL_MS);
+
+    const hardCapTimer = window.setTimeout(() => {
+      fontsReady = true;
+      desktopReady = true;
+      minElapsed = true;
+      finish();
+    }, HARD_CAP_MS);
 
     const onEscapeKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -464,236 +238,194 @@ const SingularityPreloader = () => {
       }
     };
 
-    window.addEventListener("keydown", onEscapeKey);
-
     const onDesktopReady = () => {
       if (!active) return;
       desktopReady = true;
-      if (minElapsed && fontsReady) {
-        finish();
-      }
+      tryFinish();
     };
 
+    window.addEventListener("keydown", onEscapeKey);
     window.addEventListener("raghav:hero-desktop-ready", onDesktopReady);
-
-    const tick = (now: number) => {
-      if (!active) return;
-      if (!startTime) {
-        startTime = now;
-        lastTick = now;
-      }
-      const elapsed = Math.max(0, now - startTime);
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTick) / 1000));
-      lastTick = now;
-
-      if (elapsed >= 1750) {
-        minElapsed = true;
-      }
-
-      if (minElapsed && fontsReady && desktopReady) {
-        finish();
-        return;
-      }
-
-      const timeRatio = Math.max(0, Math.min(1, elapsed / 1750));
-      const assetRatio = desktopReady
-        ? 1
-        : Math.max(0, Math.min(1, gltfProgressRef.current / 100));
-      const blendedRatio =
-        fontsReady && desktopReady
-          ? timeRatio
-          : Math.min(0.97, Math.min(timeRatio, assetRatio * 0.72 + timeRatio * 0.28));
-
-      smoothValue += (blendedRatio * 100 - smoothValue) * Math.min(1, dt * 26);
-      if (progressBarRef.current) {
-        progressBarRef.current.style.transform = `scaleX(${Math.max(0, Math.min(1, smoothValue / 100))})`;
-      }
-      const rounded = Math.max(0, Math.min(99, Math.round(smoothValue)));
-      if (rounded > maxShown && now - lastProgressSetTime >= 50) {
-        maxShown = rounded;
-        lastProgressSetTime = now;
-        setProgress(rounded);
-      }
-
-      rafId = window.requestAnimationFrame(tick);
-    };
 
     if (typeof document !== "undefined" && document.fonts?.ready) {
       document.fonts.ready
         .then(() => {
           if (!active) return;
+          measurePoses();
           fontsReady = true;
-          if (minElapsed && desktopReady) finish();
+          tryFinish();
         })
         .catch(() => {
           if (!active) return;
           fontsReady = true;
-          if (minElapsed && desktopReady) finish();
+          tryFinish();
         });
     } else {
       fontsReady = true;
     }
 
-    const hardCapTimer = window.setTimeout(() => {
-      fontsReady = true;
-      desktopReady = true;
-      minElapsed = true;
-      finish();
-    }, 5500);
-
-    rafId = window.requestAnimationFrame(tick);
+    raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        startDelayTimer = window.setTimeout(() => {
+          if (!active) return;
+          measurePoses();
+          (window as unknown as { __raghavSigDrawStartAt?: number }).__raghavSigDrawStartAt =
+            performance.now();
+          setDrawStarted(true);
+          window.dispatchEvent(new CustomEvent("raghav:sig-draw-start"));
+          minDurationTimer = window.setTimeout(() => {
+            if (!active) return;
+            minElapsed = true;
+            tryFinish();
+          }, CENTER_DRAW_DURATION_MS);
+        }, DRAW_START_DELAY_MS);
+      });
+    });
 
     return () => {
       active = false;
       finishRef.current = null;
-      if (rafId) window.cancelAnimationFrame(rafId);
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      window.clearTimeout(startDelayTimer);
+      window.clearTimeout(minDurationTimer);
       window.clearTimeout(skipRevealTimer);
       window.clearTimeout(hardCapTimer);
-      window.clearTimeout(exitBeatTimer);
-      window.clearTimeout(unmountTimer);
+      window.clearTimeout(glideDoneTimer);
       window.removeEventListener("keydown", onEscapeKey);
       window.removeEventListener("raghav:hero-desktop-ready", onDesktopReady);
     };
-  }, [visible]);
+  }, [visible, prefersReducedMotion, setIntroPhase, measurePoses]);
 
   if (!visible) return null;
 
-  const stageIndex = getStageIndex(progress);
+  if (prefersReducedMotion) {
+    return (
+      <div
+        role="status"
+        aria-label={config.hero.name}
+        className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#09090B] px-6"
+        style={{
+          opacity: reducedPhase === "in" ? 1 : 0,
+          transition:
+            reducedPhase === "in"
+              ? `opacity ${REDUCED_MOTION_FADE_IN_MS}ms ease-out`
+              : `opacity ${REDUCED_MOTION_FADE_OUT_MS}ms ease-in`,
+          pointerEvents: "none",
+        }}
+      >
+        <span className={HERO_NAME_CLASSES}>{FIRST_WORD}</span>
+        <span className={HERO_NAME_CLASSES}>{LAST_WORD}</span>
+      </div>
+    );
+  }
+
+  const firstPose = gliding ? poses.first.end : poses.first.start;
+  const lastPose = gliding ? poses.last.end : poses.last.start;
+  const glideTransition = `transform ${FLIP_GLIDE_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
 
   return (
     <div
       role="status"
-      aria-label="Loading portfolio"
+      aria-label={config.hero.name}
       className="fixed inset-0 z-[70] overflow-hidden"
-      style={{ pointerEvents: splitting ? "none" : "auto" }}
+      style={{
+        pointerEvents: gliding ? "none" : "auto",
+      }}
     >
-      <motion.div
-        initial={{ transform: "translate3d(0, 0%, 0)" }}
-        animate={{
-          transform: splitting
-            ? "translate3d(0, -100%, 0)"
-            : "translate3d(0, 0%, 0)",
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-black"
+        style={{
+          opacity: starsReady || gliding ? 0 : 1,
+          transition: "opacity 420ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
-        transition={{
-          duration: 0.78,
-          delay: splitting ? 0.08 : 0,
-          ease: [0.22, 1, 0.36, 1],
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[260px] w-[min(96vw,860px)] -translate-x-1/2 -translate-y-1/2"
+        style={{
+          opacity: gliding ? 0 : 1,
+          transition: "opacity 320ms cubic-bezier(0.22, 1, 0.36, 1)",
+          background:
+            "radial-gradient(ellipse 52% 48% at 50% 50%, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.22) 55%, rgba(0, 0, 0, 0) 100%)",
         }}
-        className="absolute inset-x-0 top-0 h-1/2 overflow-hidden border-b border-[#E8B86D]/[0.08] bg-[#09090B] will-change-transform"
-        style={GRID_BG_STYLE}
+      />
+
+      <div
+        ref={firstRef}
+        aria-hidden="true"
+        className={`${HERO_NAME_CLASSES} pointer-events-none fixed left-0 top-0`}
+        style={{
+          transformOrigin: "left top",
+          transform: `translate3d(${firstPose.x}px, ${firstPose.y}px, 0) scale(${firstPose.scale})`,
+          transition: gliding ? glideTransition : "none",
+          willChange: "transform",
+        }}
       >
-        <div className="absolute left-6 top-6 flex items-start gap-2.5">
-          <span className="h-3.5 w-3.5 border-l border-t border-[#E8B86D]/50" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#E8B86D]/80">
-            SYS // BOOT
-          </span>
-        </div>
+        {gliding
+          ? FIRST_WORD
+          : FIRST_CHARS.map((char, idx) => (
+              <span
+                key={idx}
+                className={
+                  drawStarted
+                    ? "hero-intro-char hero-intro-char-active"
+                    : "hero-intro-char"
+                }
+                style={
+                  drawStarted
+                    ? { animationDelay: `${idx * 68}ms` }
+                    : undefined
+                }
+              >
+                {char}
+              </span>
+            ))}
+      </div>
 
-        <div className="absolute right-6 top-6 flex items-start gap-2.5">
-          <span className="font-mono text-[10px] uppercase tracking-[0.26em] text-[#F5F0E6]/75">
-            RAGHVENDRA SINGH
-          </span>
-          <span className="h-3.5 w-3.5 border-r border-t border-[#E8B86D]/50" />
-        </div>
-      </motion.div>
-
-      <motion.div
-        initial={{ transform: "translate3d(0, 0%, 0)" }}
-        animate={{
-          transform: splitting
-            ? "translate3d(0, 100%, 0)"
-            : "translate3d(0, 0%, 0)",
+      <div
+        ref={lastRef}
+        aria-hidden="true"
+        className={`${HERO_NAME_CLASSES} pointer-events-none fixed left-0 top-0`}
+        style={{
+          transformOrigin: "left top",
+          transform: `translate3d(${lastPose.x}px, ${lastPose.y}px, 0) scale(${lastPose.scale})`,
+          transition: gliding ? glideTransition : "none",
+          willChange: "transform",
         }}
-        transition={{
-          duration: 0.78,
-          delay: splitting ? 0.08 : 0,
-          ease: [0.22, 1, 0.36, 1],
-        }}
-        className="absolute inset-x-0 bottom-0 h-1/2 overflow-hidden border-t border-[#E8B86D]/[0.08] bg-[#09090B] will-change-transform"
-        style={GRID_BG_STYLE}
       >
-        <div className="absolute bottom-6 left-6 flex items-end gap-2.5">
-          <span className="h-3.5 w-3.5 border-b border-l border-[#E8B86D]/50" />
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#E8B86D]/75">
-            3D DESKTOP + SINGULARITY
-          </span>
-        </div>
+        {gliding
+          ? LAST_WORD
+          : LAST_CHARS.map((char, idx) => (
+              <span
+                key={idx}
+                className={
+                  drawStarted
+                    ? "hero-intro-char hero-intro-char-active"
+                    : "hero-intro-char"
+                }
+                style={
+                  drawStarted
+                    ? { animationDelay: `${620 + idx * 78}ms` }
+                    : undefined
+                }
+              >
+                {char}
+              </span>
+            ))}
+      </div>
 
-        <div className="absolute bottom-6 right-6 flex items-end gap-3">
-          {showSkip && !splitting && (
-            <button
-              type="button"
-              onClick={() => finishRef.current?.()}
-              className="pointer-events-auto border border-[#E8B86D]/25 bg-[#121110]/90 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-[#B8B0A4] transition-colors hover:border-[#FF7A1A] hover:text-[#FF7A1A]"
-            >
-              SKIP INTRO [ESC]
-            </button>
-          )}
-          <span className="h-3.5 w-3.5 border-b border-r border-[#E8B86D]/50" />
-        </div>
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 1, scale: 1 }}
-        animate={{
-          opacity: splitting ? 0 : 1,
-          scale: splitting ? 1.06 : 1,
-        }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-center px-6"
-      >
-        <div className="relative flex h-[140px] w-[140px] items-center justify-center rounded-full border border-[#E8B86D]/20 bg-[#121110]/70">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 rounded-full bg-[#FF7A1A]/15 blur-xl"
-          />
-          <motion.svg
-            viewBox="0 0 140 140"
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 16, repeat: Infinity, ease: "linear" }}
-          >
-            <circle
-              cx="70"
-              cy="70"
-              r="65"
-              stroke="rgba(232, 184, 109, 0.3)"
-              strokeWidth="1"
-              strokeDasharray="4 6"
-              fill="none"
-            />
-          </motion.svg>
-
-          <AnimatePresence mode="wait">
-            {stageIndex === 0 && <CircleGlyph key="circle" />}
-            {stageIndex === 1 && <TriangleGlyph key="triangle" />}
-            {stageIndex === 2 && <StarGlyph key="star" />}
-            {stageIndex === 3 && <UmbrellaGlyph key="umbrella" />}
-          </AnimatePresence>
-        </div>
-
-        <div className="mt-5 flex items-center gap-3">
-          {GLYPH_INDICES.map((idx) => (
-            <MiniGlyphIcon
-              key={idx}
-              index={idx}
-              active={stageIndex === idx}
-              completed={stageIndex > idx || progress === 100}
-            />
-          ))}
-        </div>
-
-        <div className="font-display mt-4 text-4xl font-bold tabular-nums text-[#F5F0E6]">
-          {String(progress).padStart(2, "0")}%
-        </div>
-
-        <div className="mt-4 h-[1px] w-64 overflow-hidden bg-[#E8B86D]/20">
-          <div
-            ref={progressBarRef}
-            className="h-full w-full origin-left scale-x-0 bg-[#FF7A1A] will-change-transform"
-          />
-        </div>
-      </motion.div>
+      {showSkip && !gliding && (
+        <button
+          type="button"
+          onClick={() => finishRef.current?.()}
+          className="fixed bottom-6 right-6 z-20 border border-[#E8B86D]/20 bg-[#121110]/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8B0A4] backdrop-blur-sm transition-colors hover:border-[#FF7A1A]/70 hover:text-[#FFF8F0]"
+        >
+          SKIP [ESC]
+        </button>
+      )}
     </div>
   );
 };

@@ -77,7 +77,11 @@ const SingularityPreloader = () => {
     useExperienceControls();
 
   const [visible, setVisible] = useState(
-    () => typeof window !== "undefined" && !classicView && !hasShownPreloader
+    () =>
+      typeof window !== "undefined" &&
+      !classicView &&
+      !hasShownPreloader &&
+      window.scrollY <= 80
   );
   const [starsReady, setStarsReady] = useState(
     () =>

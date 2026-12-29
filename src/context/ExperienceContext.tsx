@@ -153,7 +153,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
     if (typeof window === "undefined") return "done";
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const win = window as unknown as { __raghavPreloaderDone?: boolean };
-    if (reduced || win.__raghavPreloaderDone || window.scrollY > 80) return "done";
+    if (reduced || win.__raghavPreloaderDone || Boolean(window.location.hash)) return "done";
     return "drawing";
   });
   const jumpCleanupRef = useRef<(() => void) | null>(null);

@@ -81,7 +81,7 @@ const SingularityPreloader = () => {
       typeof window !== "undefined" &&
       !classicView &&
       !hasShownPreloader &&
-      window.scrollY <= 80
+      !Boolean(window.location.hash)
   );
   const [starsReady, setStarsReady] = useState(
     () =>
@@ -185,8 +185,8 @@ const SingularityPreloader = () => {
     return next;
   }, []);
 
-  const abortIfScrolled = useCallback(() => {
-    if (typeof window === "undefined" || window.scrollY <= 80) return false;
+  const abortIfHasHash = useCallback(() => {
+    if (typeof window === "undefined" || !Boolean(window.location.hash)) return false;
     const win = window as unknown as { __raghavPreloaderDone?: boolean };
     hasShownPreloader = true;
     win.__raghavPreloaderDone = true;
@@ -198,9 +198,9 @@ const SingularityPreloader = () => {
 
   useLayoutEffect(() => {
     if (!visible || prefersReducedMotion) return;
-    if (abortIfScrolled()) return;
+    if (abortIfHasHash()) return;
     measurePoses();
-  }, [visible, prefersReducedMotion, abortIfScrolled, measurePoses]);
+  }, [visible, prefersReducedMotion, abortIfHasHash, measurePoses]);
 
   useEffect(() => {
     if (!visible || prefersReducedMotion || gliding) return undefined;
@@ -266,16 +266,10 @@ const SingularityPreloader = () => {
       window.clearTimeout(hardCapTimer);
     };
 
-    const onScroll = () => {
-      if (!active || finishing) return;
-      abortForScroll();
-    };
-
-    const abortForScroll = () => {
-      if (!active || finishing || window.scrollY <= 80) return false;
+    const abortForHash = () => {
+      if (!active || finishing || !Boolean(window.location.hash)) return false;
       active = false;
       clearPending();
-      window.removeEventListener("scroll", onScroll);
       hasShownPreloader = true;
       win.__raghavPreloaderDone = true;
       setIntroPhase("done");
@@ -284,7 +278,7 @@ const SingularityPreloader = () => {
       return true;
     };
 
-    if (abortForScroll()) {
+    if (abortForHash()) {
       return undefined;
     }
 
@@ -310,10 +304,9 @@ const SingularityPreloader = () => {
 
     const finish = () => {
       if (!active || finishing) return;
-      if (abortForScroll()) return;
+      if (abortForHash()) return;
       finishing = true;
       active = false;
-      window.removeEventListener("scroll", onScroll);
       hasShownPreloader = true;
       setShowSkip(false);
       measurePoses();
@@ -330,7 +323,7 @@ const SingularityPreloader = () => {
     finishRef.current = finish;
 
     const tryFinish = () => {
-      if (abortForScroll()) return;
+      if (abortForHash()) return;
       if (minElapsed && fontsReady && desktopReady) {
         finish();
       }
@@ -360,20 +353,19 @@ const SingularityPreloader = () => {
       tryFinish();
     };
 
-    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onEscapeKey);
     window.addEventListener("raghav:hero-desktop-ready", onDesktopReady);
 
     if (typeof document !== "undefined" && document.fonts?.ready) {
       document.fonts.ready
         .then(() => {
-          if (!active || abortForScroll()) return;
+          if (!active || abortForHash()) return;
           measurePoses();
           fontsReady = true;
           tryFinish();
         })
         .catch(() => {
-          if (!active || abortForScroll()) return;
+          if (!active || abortForHash()) return;
           fontsReady = true;
           tryFinish();
         });
@@ -382,18 +374,18 @@ const SingularityPreloader = () => {
     }
 
     raf1 = window.requestAnimationFrame(() => {
-      if (!active || abortForScroll()) return;
+      if (!active || abortForHash()) return;
       raf2 = window.requestAnimationFrame(() => {
-        if (!active || abortForScroll()) return;
+        if (!active || abortForHash()) return;
         startDelayTimer = window.setTimeout(() => {
-          if (!active || abortForScroll()) return;
+          if (!active || abortForHash()) return;
           measurePoses();
           (window as unknown as { __raghavSigDrawStartAt?: number }).__raghavSigDrawStartAt =
             performance.now();
           setDrawStarted(true);
           window.dispatchEvent(new CustomEvent("raghav:sig-draw-start"));
           minDurationTimer = window.setTimeout(() => {
-            if (!active || abortForScroll()) return;
+            if (!active || abortForHash()) return;
             minElapsed = true;
             tryFinish();
           }, CENTER_DRAW_DURATION_MS);
@@ -406,7 +398,6 @@ const SingularityPreloader = () => {
       finishRef.current = null;
       clearPending();
       window.clearTimeout(glideDoneTimer);
-      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onEscapeKey);
       window.removeEventListener("raghav:hero-desktop-ready", onDesktopReady);
     };
@@ -445,7 +436,7 @@ const SingularityPreloader = () => {
     );
   }
 
-  const isAtTop = typeof window === "undefined" || window.scrollY <= 80;
+  const isAtTop = typeof window === "undefined" || !Boolean(window.location.hash);
   const hatPose = gliding ? poses.hat.end : poses.hat.start;
   const hiPose = gliding ? poses.hi.end : poses.hi.start;
   const firstPose = gliding ? poses.first.end : poses.first.start;

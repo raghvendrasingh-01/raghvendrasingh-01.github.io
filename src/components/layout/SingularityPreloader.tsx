@@ -185,10 +185,22 @@ const SingularityPreloader = () => {
     return next;
   }, []);
 
+  const abortIfScrolled = useCallback(() => {
+    if (typeof window === "undefined" || window.scrollY <= 80) return false;
+    const win = window as unknown as { __raghavPreloaderDone?: boolean };
+    hasShownPreloader = true;
+    win.__raghavPreloaderDone = true;
+    setIntroPhase("done");
+    window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
+    setVisible(false);
+    return true;
+  }, [setIntroPhase]);
+
   useLayoutEffect(() => {
     if (!visible || prefersReducedMotion) return;
+    if (abortIfScrolled()) return;
     measurePoses();
-  }, [visible, prefersReducedMotion, measurePoses]);
+  }, [visible, prefersReducedMotion, abortIfScrolled, measurePoses]);
 
   useEffect(() => {
     if (!visible || prefersReducedMotion || gliding) return undefined;
@@ -228,6 +240,54 @@ const SingularityPreloader = () => {
 
     win.__raghavPreloaderDone = false;
 
+    let active = true;
+    let finishing = false;
+    let raf1 = 0;
+    let raf2 = 0;
+    let startDelayTimer = 0;
+    let minDurationTimer = 0;
+    let glideDoneTimer = 0;
+    let skipRevealTimer = 0;
+    let hardCapTimer = 0;
+    let fontsReady = false;
+    let desktopReady = Boolean(
+      (window as unknown as { __raghavHeroReady?: boolean }).__raghavHeroReady
+    );
+    let minElapsed = false;
+
+    const clearPending = () => {
+      if (raf1) window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      raf1 = 0;
+      raf2 = 0;
+      window.clearTimeout(startDelayTimer);
+      window.clearTimeout(minDurationTimer);
+      window.clearTimeout(skipRevealTimer);
+      window.clearTimeout(hardCapTimer);
+    };
+
+    const onScroll = () => {
+      if (!active || finishing) return;
+      abortForScroll();
+    };
+
+    const abortForScroll = () => {
+      if (!active || finishing || window.scrollY <= 80) return false;
+      active = false;
+      clearPending();
+      window.removeEventListener("scroll", onScroll);
+      hasShownPreloader = true;
+      win.__raghavPreloaderDone = true;
+      setIntroPhase("done");
+      window.dispatchEvent(new CustomEvent("raghav:preloader-done"));
+      setVisible(false);
+      return true;
+    };
+
+    if (abortForScroll()) {
+      return undefined;
+    }
+
     if (prefersReducedMotion) {
       hasShownPreloader = true;
       setIntroPhase("done");
@@ -248,23 +308,12 @@ const SingularityPreloader = () => {
 
     setIntroPhase("drawing");
 
-    let active = true;
-    let finishing = false;
-    let raf1 = 0;
-    let raf2 = 0;
-    let startDelayTimer = 0;
-    let minDurationTimer = 0;
-    let glideDoneTimer = 0;
-    let fontsReady = false;
-    let desktopReady = Boolean(
-      (window as unknown as { __raghavHeroReady?: boolean }).__raghavHeroReady
-    );
-    let minElapsed = false;
-
     const finish = () => {
       if (!active || finishing) return;
+      if (abortForScroll()) return;
       finishing = true;
       active = false;
+      window.removeEventListener("scroll", onScroll);
       hasShownPreloader = true;
       setShowSkip(false);
       measurePoses();
@@ -281,16 +330,17 @@ const SingularityPreloader = () => {
     finishRef.current = finish;
 
     const tryFinish = () => {
+      if (abortForScroll()) return;
       if (minElapsed && fontsReady && desktopReady) {
         finish();
       }
     };
 
-    const skipRevealTimer = window.setTimeout(() => {
+    skipRevealTimer = window.setTimeout(() => {
       if (active) setShowSkip(true);
     }, SKIP_REVEAL_MS);
 
-    const hardCapTimer = window.setTimeout(() => {
+    hardCapTimer = window.setTimeout(() => {
       fontsReady = true;
       desktopReady = true;
       minElapsed = true;
@@ -310,19 +360,20 @@ const SingularityPreloader = () => {
       tryFinish();
     };
 
+    window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("keydown", onEscapeKey);
     window.addEventListener("raghav:hero-desktop-ready", onDesktopReady);
 
     if (typeof document !== "undefined" && document.fonts?.ready) {
       document.fonts.ready
         .then(() => {
-          if (!active) return;
+          if (!active || abortForScroll()) return;
           measurePoses();
           fontsReady = true;
           tryFinish();
         })
         .catch(() => {
-          if (!active) return;
+          if (!active || abortForScroll()) return;
           fontsReady = true;
           tryFinish();
         });
@@ -331,16 +382,18 @@ const SingularityPreloader = () => {
     }
 
     raf1 = window.requestAnimationFrame(() => {
+      if (!active || abortForScroll()) return;
       raf2 = window.requestAnimationFrame(() => {
+        if (!active || abortForScroll()) return;
         startDelayTimer = window.setTimeout(() => {
-          if (!active) return;
+          if (!active || abortForScroll()) return;
           measurePoses();
           (window as unknown as { __raghavSigDrawStartAt?: number }).__raghavSigDrawStartAt =
             performance.now();
           setDrawStarted(true);
           window.dispatchEvent(new CustomEvent("raghav:sig-draw-start"));
           minDurationTimer = window.setTimeout(() => {
-            if (!active) return;
+            if (!active || abortForScroll()) return;
             minElapsed = true;
             tryFinish();
           }, CENTER_DRAW_DURATION_MS);
@@ -351,13 +404,9 @@ const SingularityPreloader = () => {
     return () => {
       active = false;
       finishRef.current = null;
-      if (raf1) window.cancelAnimationFrame(raf1);
-      if (raf2) window.cancelAnimationFrame(raf2);
-      window.clearTimeout(startDelayTimer);
-      window.clearTimeout(minDurationTimer);
-      window.clearTimeout(skipRevealTimer);
-      window.clearTimeout(hardCapTimer);
+      clearPending();
       window.clearTimeout(glideDoneTimer);
+      window.removeEventListener("scroll", onScroll);
       window.removeEventListener("keydown", onEscapeKey);
       window.removeEventListener("raghav:hero-desktop-ready", onDesktopReady);
     };
@@ -396,6 +445,7 @@ const SingularityPreloader = () => {
     );
   }
 
+  const isAtTop = typeof window === "undefined" || window.scrollY <= 80;
   const hatPose = gliding ? poses.hat.end : poses.hat.start;
   const hiPose = gliding ? poses.hi.end : poses.hi.start;
   const firstPose = gliding ? poses.first.end : poses.first.start;
@@ -417,7 +467,7 @@ const SingularityPreloader = () => {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-black"
         style={{
-          opacity: starsReady || gliding ? 0 : 1,
+          opacity: isAtTop && (!drawStarted || !starsReady) && !gliding ? 1 : 0,
           transition: "opacity 420ms cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       />

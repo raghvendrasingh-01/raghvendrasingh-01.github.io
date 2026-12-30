@@ -469,7 +469,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
           intensity={0.95}
           color="#fff1dc"
           castShadow={!isMobile}
-          shadow-mapSize={isMobile ? 512 : 1024}
+          shadow-mapSize={isMobile ? 512 : 768}
         />
         <directionalLight position={[12, 6, 14]} intensity={0.36} color="#ffbe82" />
         <directionalLight position={[-16, 8, -14]} intensity={0.36} color="#ff8a33" />
@@ -684,7 +684,7 @@ const ComputersCanvas = () => {
         key={isMobile ? "mobile-desk" : "desktop-desk"}
         frameloop={inView && heroActive ? "always" : "demand"}
         shadows={!isMobile}
-        dpr={isMobile ? 1 : [1, 1.25]}
+        dpr={isMobile ? 1 : [1, 1.15]}
         camera={{
           position: isMobile ? [19, 3, 5] : [20, 3, 5],
           fov: isMobile ? 28 : 25,

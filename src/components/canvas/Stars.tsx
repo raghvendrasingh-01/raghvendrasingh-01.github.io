@@ -991,6 +991,22 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
   } = useExperienceControls();
   const reducedMotion = classicView || prefersReducedMotion;
   const [heroVisible, setHeroVisible] = useState(true);
+  const [tabHidden, setTabHidden] = useState(() =>
+    typeof document !== "undefined"
+      ? document.visibilityState === "hidden"
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const onVisibilityChange = () => {
+      setTabHidden(document.visibilityState === "hidden");
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isMobile || typeof IntersectionObserver === "undefined") {
@@ -1029,6 +1045,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
   if (mode === "tunnel") {
     const pauseTunnel =
       reducedMotion ||
+      tabHidden ||
       (introPhase === "done" && (screenFocused || (isMobile && heroVisible)));
     return (
       <div
@@ -1039,7 +1056,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
       >
         <Canvas
           frameloop={pauseTunnel ? "demand" : "always"}
-          dpr={isMobile ? 0.75 : 1}
+          dpr={isMobile ? 0.65 : 0.75}
           camera={{ position: [0, 0, 10], fov: 54, near: 0.1, far: 160 }}
           gl={{
             antialias: false,

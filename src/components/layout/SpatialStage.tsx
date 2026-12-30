@@ -54,6 +54,57 @@ interface StageBoundsEntry {
 
 const stageRegistry = new Map<string, StageBoundsEntry>();
 const activeCrumpleStages = new Set<string>();
+const SNAPSHOT_YIELD_MS = 220;
+const snapshotQueue: Array<{
+  uid: string;
+  run: () => Promise<boolean>;
+}> = [];
+let snapshotQueueBusy = false;
+
+function drainSnapshotQueue(): void {
+  if (snapshotQueueBusy) return;
+  const next = snapshotQueue.shift();
+  if (!next) return;
+  snapshotQueueBusy = true;
+  let captured = false;
+  void next
+    .run()
+    .then((didCapture) => {
+      captured = didCapture;
+    })
+    .catch(() => {})
+    .finally(() => {
+      const finish = () => {
+        snapshotQueueBusy = false;
+        drainSnapshotQueue();
+      };
+      if (captured && typeof window !== "undefined") {
+        window.setTimeout(() => {
+          window.requestAnimationFrame(finish);
+        }, SNAPSHOT_YIELD_MS);
+      } else {
+        finish();
+      }
+    });
+}
+
+function enqueueSnapshotTask(uid: string, run: () => Promise<boolean>): void {
+  const existingIdx = snapshotQueue.findIndex((item) => item.uid === uid);
+  if (existingIdx !== -1) {
+    snapshotQueue[existingIdx].run = run;
+    return;
+  }
+  snapshotQueue.push({ uid, run });
+  drainSnapshotQueue();
+}
+
+function cancelQueuedSnapshot(uid: string): void {
+  for (let i = snapshotQueue.length - 1; i >= 0; i--) {
+    if (snapshotQueue[i].uid === uid) {
+      snapshotQueue.splice(i, 1);
+    }
+  }
+}
 
 function setStageCrumpleActive(uid: string, active: boolean) {
   const wasAnyActive = activeCrumpleStages.size > 0;
@@ -158,6 +209,8 @@ const SpatialStage = ({
     targetAmt: 0.35,
   });
   const inViewRef = useRef(true);
+  const nearViewportRef = useRef(false);
+  const firstStagePrewarmedRef = useRef(false);
   const dirtyRef = useRef(true);
   const kickDrawRef = useRef<(() => void) | null>(null);
   const drawRafRef = useRef(0);
@@ -279,7 +332,19 @@ const SpatialStage = ({
     let idleKind: "idle" | "timeout" | null = null;
     let idleId = 0;
     let staggerTimer = 0;
+    let scheduledDimKey = "";
     let waitPreloaderListener: (() => void) | null = null;
+
+    const getStageIndex = () => {
+      const stageEl = stageRef.current;
+      if (!stageEl) return 0;
+      return Math.max(
+        0,
+        Array.from(document.querySelectorAll("[data-spatial-wrapper]")).indexOf(
+          stageEl
+        )
+      );
+    };
 
     const cancelIdlePrewarm = () => {
       if (waitPreloaderListener) {
@@ -300,6 +365,7 @@ const SpatialStage = ({
       }
       idleKind = null;
       idleId = 0;
+      scheduledDimKey = "";
     };
 
     const refreshDomOpacity = () => {
@@ -332,16 +398,16 @@ const SpatialStage = ({
       }
     };
 
-    const runSnapshot = async (forceReveal = false) => {
-      if (!alive || capturingRef.current) return;
+    const runSnapshot = async (forceReveal = false): Promise<boolean> => {
+      if (!alive || capturingRef.current) return false;
       const handle = rendererRef.current;
       const stageEl = stageRef.current;
-      if (!handle || handle.engine.lost || !stageEl) return;
+      if (!handle || handle.engine.lost || !stageEl) return false;
       const cardEl =
         stageEl.querySelector<HTMLElement>('[data-spatial-card="true"]') || stageEl;
       const w = Math.round(cardEl.offsetWidth);
       const h = Math.round(cardEl.offsetHeight);
-      if (w <= 2 || h <= 2) return;
+      if (w <= 2 || h <= 2) return false;
 
       const dimKey = `${w}x${h}`;
       const cacheKey = `${uid}#${snapshotVersionRef.current}`;
@@ -356,14 +422,14 @@ const SpatialStage = ({
           refreshDomOpacity();
           kickDraw();
         }
-        return;
+        return false;
       }
 
       capturingRef.current = true;
       try {
         const snap = await captureCardSnapshot(cardEl, forceReveal, cacheKey);
         if (!alive || !snap || !rendererRef.current || rendererRef.current.engine.lost) {
-          return;
+          return true;
         }
         rendererRef.current.engine.setCardImage(uid, snap);
         snapshotDimKeyRef.current = isPendingWebglSnapshot(snap) ? "" : dimKey;
@@ -372,55 +438,60 @@ const SpatialStage = ({
         }
         refreshDomOpacity();
         kickDraw();
+        return true;
       } finally {
         capturingRef.current = false;
       }
     };
 
-    const scheduleIdlePrewarm = () => {
+    const scheduleIdlePrewarm = (force = false) => {
       const box = cardBoxRef.current;
       if (box.width <= 2 || box.height <= 2) return;
       const dimKey = `${Math.round(box.width)}x${Math.round(box.height)}`;
       if (snapshotDimKeyRef.current === dimKey && snapshotReadyRef.current) return;
 
+      const isFirstStage = getStageIndex() === 0;
+      if (!isFirstStage && !nearViewportRef.current) return;
+
+      if (
+        !force &&
+        scheduledDimKey === dimKey &&
+        (waitPreloaderListener !== null || staggerTimer !== 0 || idleKind !== null)
+      ) {
+        return;
+      }
+
       cancelIdlePrewarm();
+      scheduledDimKey = dimKey;
+
+      const scheduleTask = () => {
+        if (!alive) return;
+        const task = () => {
+          idleKind = null;
+          idleId = 0;
+          scheduledDimKey = "";
+          if (!alive) return;
+          if (isFirstStage) firstStagePrewarmedRef.current = true;
+          enqueueSnapshotTask(uid, () => runSnapshot(true));
+        };
+
+        if (typeof window.requestIdleCallback === "function") {
+          idleKind = "idle";
+          idleId = window.requestIdleCallback(task);
+        } else {
+          idleKind = "timeout";
+          idleId = window.setTimeout(task, 160);
+        }
+      };
 
       const enqueueIdle = () => {
         if (!alive) return;
-        const stageEl = stageRef.current;
-        const stageIndex = stageEl
-          ? Math.max(
-              0,
-              Array.from(
-                document.querySelectorAll("[data-spatial-wrapper]")
-              ).indexOf(stageEl)
-            )
-          : 0;
-        const staggerDelay = stageIndex * 180;
-
-        const scheduleTask = () => {
-          if (!alive) return;
-          const task = () => {
-            idleKind = null;
-            idleId = 0;
-            if (!alive) return;
-            void runSnapshot(true);
-          };
-
-          if (typeof window.requestIdleCallback === "function") {
-            idleKind = "idle";
-            idleId = window.requestIdleCallback(task, { timeout: 800 });
-          } else {
-            idleKind = "timeout";
-            idleId = window.setTimeout(task, 160);
-          }
-        };
-
-        if (staggerDelay > 0) {
+        const delayMs = isFirstStage && !firstStagePrewarmedRef.current ? 600 : 0;
+        if (delayMs > 0) {
           staggerTimer = window.setTimeout(() => {
             staggerTimer = 0;
             scheduleTask();
-          }, staggerDelay);
+          }, delayMs);
         } else {
           scheduleTask();
         }
@@ -889,7 +960,7 @@ const SpatialStage = ({
       snapshotVersionRef.current += 1;
       snapshotDimKeyRef.current = "";
       dirtyRef.current = true;
-      void runSnapshot(true);
+      enqueueSnapshotTask(uid, () => runSnapshot(true));
     };
     const onInvalidateStage = (e: Event) => {
       if (!alive || !stageRef.current) return;
@@ -905,13 +976,33 @@ const SpatialStage = ({
       snapshotVersionRef.current += 1;
       snapshotDimKeyRef.current = "";
       dirtyRef.current = true;
-      scheduleIdlePrewarm();
+      scheduleIdlePrewarm(true);
     };
     window.addEventListener("resize", onResize, { passive: true });
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("raghav:spatial-jump", onSpatialJump);
     window.addEventListener("raghav:webgl-painted", onWebglPainted);
     window.addEventListener("raghav:invalidate-stage", onInvalidateStage);
+
+    let preloadObs: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== "undefined" && stageRef.current) {
+      preloadObs = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[entries.length - 1];
+          nearViewportRef.current = entry.isIntersecting;
+          if (entry.isIntersecting) {
+            scheduleIdlePrewarm();
+          } else if (getStageIndex() !== 0) {
+            cancelIdlePrewarm();
+            cancelQueuedSnapshot(uid);
+          }
+        },
+        { rootMargin: "1100px 0px" }
+      );
+      preloadObs.observe(stageRef.current);
+    } else {
+      nearViewportRef.current = true;
+    }
 
     let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
@@ -939,6 +1030,7 @@ const SpatialStage = ({
       fontCancelled = true;
       kickDrawRef.current = null;
       cancelIdlePrewarm();
+      cancelQueuedSnapshot(uid);
       cancelHideCanvasRaf();
       canvasPaintedRef.current = false;
       if (drawRafRef.current) {
@@ -953,6 +1045,7 @@ const SpatialStage = ({
       window.removeEventListener("raghav:spatial-jump", onSpatialJump);
       window.removeEventListener("raghav:webgl-painted", onWebglPainted);
       window.removeEventListener("raghav:invalidate-stage", onInvalidateStage);
+      preloadObs?.disconnect();
       resizeObserver?.disconnect();
     };
   }, [

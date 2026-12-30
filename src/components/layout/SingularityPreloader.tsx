@@ -21,7 +21,7 @@ const HAT_VIS_BOTTOM = 0.824;
 const HAT_VIS_SPAN_X = HAT_VIS_RIGHT - HAT_VIS_LEFT;
 
 const HERO_LOCKUP_BASE_CLASSES =
-  "font-display uppercase tracking-[-0.03em] text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px] whitespace-nowrap";
+  "font-display uppercase tracking-[-0.03em] text-[26px] font-black leading-[32px] xs:text-[32px] xs:leading-[38px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px] whitespace-nowrap";
 
 const nameParts = config.hero.name.trim().split(/\s+/);
 const HI_WORD = "HI, I'M";

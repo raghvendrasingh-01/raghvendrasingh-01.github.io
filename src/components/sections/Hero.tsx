@@ -106,10 +106,10 @@ const Hero = () => {
         <div className="violet-gradient h-28 w-1 sm:h-48" />
       </div>
 
-      <div className="max-w-3xl">
+      <div className="min-w-0 max-w-3xl">
         <h1
           data-hero-lockup="true"
-          className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[34px] font-black leading-[40px] xs:text-[42px] xs:leading-[48px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]"
+          className="font-display uppercase tracking-[-0.03em] text-[#F5F0E6] mt-1 text-[26px] font-black leading-[32px] xs:text-[32px] xs:leading-[38px] sm:text-[52px] sm:leading-[60px] lg:text-[62px] lg:leading-[70px]"
           style={heroNameHidden ? { opacity: 0 } : undefined}
         >
           <span data-hero-part="hi" className="inline-block">

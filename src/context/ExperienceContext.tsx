@@ -40,9 +40,9 @@ export type IntroPhase = "drawing" | "revealing" | "done";
 export interface ScrollMetrics {
   progress: number;
   heroProgress: number;
-  velocity: number; // signed (> 0 down, < 0 up)
-  targetPolarity: number; // 0 = Black Hole, 1 = White Hole
-  polarity: number; // smoothed float [0..1]
+  velocity: number;
+  targetPolarity: number;
+  polarity: number;
 }
 
 interface ExperienceContextValue {
@@ -232,7 +232,7 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
       );
 
       let nextTargetPolarity = scrollRef.current.targetPolarity;
-      if (progress < 0.02) {
+      if (y <= 120 || progress < 0.02) {
         nextTargetPolarity = 0;
         dirAccum = 0;
       } else if (dirAccum > 10 || rawVel > 0.008) {
@@ -260,7 +260,6 @@ export const ExperienceProvider = ({ children }: { children: ReactNode }) => {
         setScreenFocused((prev) => (prev ? false : prev));
       }
 
-      // Determine active stage from section positions
       const probeY = window.innerHeight * 0.78;
       let nextStage = 0;
       const orderedIds = ["about", "tech", "projects", "arena", "contact"];

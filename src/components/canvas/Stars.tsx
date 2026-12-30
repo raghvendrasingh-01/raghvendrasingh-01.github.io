@@ -448,11 +448,15 @@ const TunnelScene = ({
   reducedMotion,
   isMobile,
   introPhase,
+  heroVisible,
+  onPolaritySettled,
 }: {
   scrollRef: MutableRefObject<ScrollMetrics>;
   reducedMotion: boolean;
   isMobile: boolean;
   introPhase: IntroPhase;
+  heroVisible: boolean;
+  onPolaritySettled: () => void;
 }) => {
   const { camera, gl, scene, invalidate } = useThree();
   const singularityGroupRef = useRef<THREE.Group>(null);
@@ -469,6 +473,7 @@ const TunnelScene = ({
   const crumpleActiveRef = useRef(false);
   const frameSkipRef = useRef(false);
   const accumDeltaRef = useRef(0);
+  const settledNotifiedRef = useRef(false);
 
   useEffect(() => {
     const onCrumpleActive = (e: Event) => {
@@ -814,13 +819,35 @@ const TunnelScene = ({
     const holeOffsetY = THREE.MathUtils.lerp(0.0, baseHoleOffsetY, introEase);
     const heroBlend = THREE.MathUtils.lerp(0.0, baseHeroBlend, introEase);
 
-    const desiredPolarity = progress < 0.02 ? 0 : targetPolarity;
+    const desiredPolarity =
+      progress < 0.02 || (isMobile && heroVisible) ? 0 : targetPolarity;
     scrollRef.current.polarity = THREE.MathUtils.lerp(
       scrollRef.current.polarity,
       desiredPolarity,
       Math.min(1, clampedDelta * 7.5)
     );
-    const polarity = scrollRef.current.polarity;
+    let polarity = scrollRef.current.polarity;
+    const shouldSnapBlack =
+      isMobile &&
+      heroVisible &&
+      introPhase === "done" &&
+      desiredPolarity === 0 &&
+      polarity <= 0.02;
+    if (shouldSnapBlack) {
+      polarity = 0;
+      scrollRef.current.polarity = 0;
+      horizonMaterial.uniforms.uPolarity.value = 0;
+      haloMaterial.uniforms.uPolarity.value = 0;
+      accretionMaterial.uniforms.uPolarity.value = 0;
+      vortexMaterial.uniforms.uPolarity.value = 0;
+      if (!settledNotifiedRef.current) {
+        settledNotifiedRef.current = true;
+        invalidate();
+        onPolaritySettled();
+      }
+    } else if (polarity > 0.02 || !heroVisible) {
+      settledNotifiedRef.current = false;
+    }
 
     const targetFov = THREE.MathUtils.lerp(54, 64, speedFactor);
     if (Math.abs(perspectiveCamera.fov - targetFov) > 0.02) {
@@ -991,6 +1018,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
   } = useExperienceControls();
   const reducedMotion = classicView || prefersReducedMotion;
   const [heroVisible, setHeroVisible] = useState(true);
+  const [settledBlack, setSettledBlack] = useState(false);
   const [tabHidden, setTabHidden] = useState(() =>
     typeof document !== "undefined"
       ? document.visibilityState === "hidden"
@@ -1019,7 +1047,13 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
       return undefined;
     }
     const observer = new IntersectionObserver(
-      ([entry]) => setHeroVisible(entry.isIntersecting),
+      ([entry]) => {
+        const nextVisible = entry.isIntersecting;
+        setHeroVisible(nextVisible);
+        if (!nextVisible) {
+          setSettledBlack(false);
+        }
+      },
       { threshold: 0.1 }
     );
     observer.observe(heroEl);
@@ -1043,10 +1077,15 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
   }
 
   if (mode === "tunnel") {
+    const heroPauseReady =
+      isMobile &&
+      heroVisible &&
+      settledBlack &&
+      scrollRef.current.polarity <= 0.02;
     const pauseTunnel =
       reducedMotion ||
       tabHidden ||
-      (introPhase === "done" && (screenFocused || (isMobile && heroVisible)));
+      (introPhase === "done" && (screenFocused || heroPauseReady));
     return (
       <div
         className={
@@ -1081,6 +1120,8 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
               reducedMotion={reducedMotion}
               isMobile={isMobile}
               introPhase={introPhase}
+              heroVisible={heroVisible}
+              onPolaritySettled={() => setSettledBlack(true)}
             />
           </Suspense>
           <Preload all />

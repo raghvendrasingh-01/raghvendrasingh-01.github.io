@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { styles } from "../../constants/styles";
 import { liveApps, navLinks } from "../../constants";
 import { menu, close } from "../../assets";
 import { config } from "../../constants/config";
@@ -40,6 +39,10 @@ const Navbar = () => {
             : "opacity 560ms cubic-bezier(0.22, 1, 0.36, 1) 140ms, transform 600ms cubic-bezier(0.22, 1, 0.36, 1) 140ms",
           pointerEvents: introHidden ? ("none" as const) : ("auto" as const),
         };
+
+  const nameParts = config.html.fullName.trim().split(/\s+/);
+  const brandFirst = nameParts[0] || config.html.fullName;
+  const brandRest = nameParts.slice(1).join(" ");
 
   const activeNavId = PORTFOLIO_STAGES[activeStage]?.id || "";
   const isMac =
@@ -81,17 +84,17 @@ const Navbar = () => {
 
   return (
     <nav
-      className={`${styles.paddingX} fixed top-0 z-40 flex w-full items-center bg-transparent py-4`}
+      className="px-4 sm:px-16 fixed top-0 z-40 flex w-full items-center bg-transparent py-4"
       style={
         introPhase === "done"
           ? undefined
           : { pointerEvents: introHidden ? "none" : "auto" }
       }
     >
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2">
         <Link
           to="/"
-          className={`cursor-target -mx-3 flex shrink-0 items-center gap-2 rounded-full px-3 py-1.5 transition-all duration-300 ${
+          className={`cursor-target -mx-2 flex min-w-0 shrink items-center gap-1.5 rounded-full px-2 py-1.5 transition-all duration-300 sm:-mx-3 sm:shrink-0 sm:gap-2 sm:px-3 ${
             scrolled
               ? "bg-[#121110]/85 shadow-[0_8px_28px_rgba(0,0,0,0.45)] backdrop-blur-md"
               : "bg-transparent"
@@ -105,18 +108,20 @@ const Navbar = () => {
             src="/straw-hat.webp"
             alt="Luffy Straw Hat"
             data-navbar-hat="true"
-            className="h-10 w-10 shrink-0 object-contain drop-shadow-[0_0_8px_rgba(255,122,26,0.35)] transition-transform duration-200 hover:scale-105"
+            className="h-8 w-8 shrink-0 object-contain drop-shadow-[0_0_8px_rgba(255,122,26,0.35)] transition-transform duration-200 hover:scale-105 sm:h-10 sm:w-10"
             style={hatStyle}
           />
           <p
-            className="font-display flex cursor-pointer whitespace-nowrap text-[15px] font-bold text-[#F5F0E6] sm:text-[18px]"
+            className="font-display flex min-w-0 cursor-pointer items-baseline whitespace-nowrap text-[14px] font-bold text-[#F5F0E6] sm:text-[18px]"
             style={navChromeStyle}
           >
-            {config.html.fullName}
+            <span className="truncate">{brandFirst}</span>
+            {brandRest && (
+              <span className="max-[400px]:hidden">&nbsp;{brandRest}</span>
+            )}
           </p>
         </Link>
 
-        {/* Desktop Nav */}
         <ul
           className={`hidden list-none flex-row items-center gap-7 rounded-full px-4 py-1.5 transition-all duration-300 md:flex ${
             scrolled
@@ -154,7 +159,6 @@ const Navbar = () => {
             );
           })}
 
-          {/* Live Apps Dropdown */}
           <li ref={dropdownRef} className="relative">
             <button
               type="button"
@@ -308,7 +312,7 @@ const Navbar = () => {
         </ul>
 
         <div
-          className="flex flex-1 items-center justify-end gap-2 md:hidden"
+          className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2 md:hidden"
           style={navChromeStyle}
         >
           <button

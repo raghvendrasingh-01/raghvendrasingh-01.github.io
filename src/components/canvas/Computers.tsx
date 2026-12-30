@@ -86,7 +86,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     const restTarget = useMemo(
       () =>
         isMobile
-          ? new THREE.Vector3(0, -0.45, 0)
+          ? new THREE.Vector3(0, -0.95, 0)
           : new THREE.Vector3(0, -1.25, 0),
       [isMobile]
     );
@@ -96,7 +96,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     const rimTarget = useMemo(() => {
       const target = new THREE.Object3D();
       if (isMobile) {
-        target.position.set(0.2, -2.4, -0.2);
+        target.position.set(0.2, -3.4, -0.2);
       } else {
         target.position.set(0.3, -4.15, -0.1);
       }
@@ -104,7 +104,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
     }, [isMobile]);
 
     const rimPosition: [number, number, number] = isMobile
-      ? [-9.2, 2.5, -2.9]
+      ? [-9.2, 2.0, -2.7]
       : [-9.2, 1.65, -2.55];
 
     const screenQuat = useMemo(() => {
@@ -323,7 +323,7 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       }
 
       const perspectiveCamera = camera as THREE.PerspectiveCamera;
-      const baseFov = isMobile ? 28 : 25;
+      const baseFov = isMobile ? 26 : 25;
       const heroScroll = reducedMotion ? 0 : scrollRef.current.heroProgress;
       const isScrollingHero = !reducedMotion && heroScroll > 0.01;
       const isAutoRig = screenFocused || isScrollingHero;
@@ -442,9 +442,9 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       }
     });
 
-    const modelScale = isMobile ? 0.48 : 0.75;
+    const modelScale = isMobile ? 0.62 : 0.75;
     const modelPosition: [number, number, number] = isMobile
-      ? [0, -2.55, -1.1]
+      ? [0, -3.45, -1.25]
       : [0, -4.35, -1.5];
     const modelRotation: [number, number, number] = [-0.01, -0.2, -0.1];
 
@@ -452,10 +452,10 @@ const ComputersScene: React.FC<ComputersSceneProps> = React.memo(
       <>
         <OrbitControls
           ref={controlsRef}
-          enabled={!screenFocused}
+          enabled={!screenFocused && !isMobile}
           enablePan={false}
           enableZoom={false}
-          target={isMobile ? [0, -0.45, 0] : [0, -1.25, 0]}
+          target={isMobile ? [0, -0.95, 0] : [0, -1.25, 0]}
           maxPolarAngle={Math.PI / 2}
           minPolarAngle={Math.PI / 2.25}
         />
@@ -633,7 +633,7 @@ const ComputersCanvas = () => {
     return (
       <div
         ref={containerRef}
-        className="relative flex h-full w-full items-end justify-center px-6 pb-16 sm:px-16 sm:pb-20"
+        className="relative flex h-full w-full items-center justify-center px-4 pb-4 sm:items-end sm:px-16 sm:pb-20"
       >
         <div className="pointer-events-auto w-full max-w-4xl rounded-2xl border border-[#E8B86D]/25 bg-[#121110]/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.65)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E8B86D]/15 pb-3">
@@ -685,9 +685,14 @@ const ComputersCanvas = () => {
         frameloop={inView && heroActive ? "always" : "demand"}
         shadows={!isMobile}
         dpr={isMobile ? 1 : [1, 1.15]}
+        style={
+          isMobile
+            ? { touchAction: "pan-y", pointerEvents: "none" }
+            : undefined
+        }
         camera={{
           position: isMobile ? [19, 3, 5] : [20, 3, 5],
-          fov: isMobile ? 28 : 25,
+          fov: isMobile ? 26 : 25,
           near: 0.1,
           far: 200,
         }}
@@ -745,37 +750,6 @@ const ComputersCanvas = () => {
               F
             </kbd>
           </button>
-        </div>
-      )}
-
-      {isMobile && (
-        <div className="pointer-events-auto absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-20 rounded-xl border border-[#E8B86D]/25 bg-[#121110]/95 p-2.5">
-          <div className="mb-1.5 flex items-center justify-between">
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#E8B86D]">
-              RAGHAV-OS // QUICK LAUNCH
-            </span>
-            <span className="font-mono text-[10px] text-[#A8A29E]">5 Live Apps</span>
-          </div>
-          <div className="grid grid-cols-3 gap-1.5">
-            {liveApps.map((app) => (
-              <button
-                key={app.id}
-                type="button"
-                onClick={() => {
-                  playClickChime();
-                  handleLaunchTarget(app.liveUrl);
-                }}
-                className="cursor-target rounded-lg border border-[#E8B86D]/20 bg-[#1A1816] px-2 py-1 text-left transition hover:border-[#FF7A1A] active:scale-95"
-              >
-                <div className="truncate font-mono text-[11px] font-semibold text-[#F5F0E6]">
-                  {app.command}
-                </div>
-                <div className="truncate text-[9px] text-[#A8A29E]">
-                  {app.badge}
-                </div>
-              </button>
-            ))}
-          </div>
         </div>
       )}
     </div>

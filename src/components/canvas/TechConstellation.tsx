@@ -19,6 +19,7 @@ import * as THREE from "three";
 import { technologies } from "../../constants";
 import type { TTechCategory, TTechnology } from "../../types";
 import CanvasLoader from "../layout/Loader";
+import { useExperienceControls } from "../../context/ExperienceContext";
 import { playClickChime, playHoverTick } from "../../utils/sound";
 
 interface NodeLayout {
@@ -68,7 +69,7 @@ function buildConstellationLayout(): NodeLayout[] {
 
 interface EdgeDef {
   kind: "ring" | "spoke" | "peer";
-  a: number; // -1 represents central core [0,0,0]
+  a: number;
   b: number;
 }
 
@@ -352,6 +353,7 @@ interface ConstellationSceneProps {
   selectedTechName: string;
   activeCategory: TTechCategory | "All";
   reducedMotion: boolean;
+  isMobile: boolean;
   onHover: (tech: TTechnology | null) => void;
   onSelect: (tech: TTechnology) => void;
 }
@@ -361,6 +363,7 @@ const ConstellationScene = ({
   selectedTechName,
   activeCategory,
   reducedMotion,
+  isMobile,
   onHover,
   onSelect,
 }: ConstellationSceneProps) => {
@@ -399,7 +402,6 @@ const ConstellationScene = ({
     new Float32Array(layouts.map((l) => l.basePosition[1]))
   );
 
-  // Pre-allocated single BufferGeometry + LineBasicMaterial for all constellation lines
   const { lineGeometry, lineMaterial, colorBuffers } = useMemo(() => {
     const geom = new THREE.BufferGeometry();
     const positions = new Float32Array(edges.length * 6);
@@ -515,13 +517,11 @@ const ConstellationScene = ({
     const focusedName = hoveredName ?? selectedNameRef.current;
     const cat = activeCategoryRef.current;
 
-    // 1. Update shared live Y positions for all 13 nodes
     for (let i = 0; i < layouts.length; i++) {
       const floatY = reduced ? 0 : Math.sin(t * 1.4 + i * 0.9) * 0.14;
       liveYRef.current[i] = layouts[i].basePosition[1] + floatY;
     }
 
-    // 2. Rotate constellation rig & central core smoothly
     if (rigRef.current && !reduced) {
       const speed = hoveredName ? 0.04 : 0.14;
       rigRef.current.rotation.y += delta * speed;
@@ -536,7 +536,6 @@ const ConstellationScene = ({
       coreRef.current.rotation.x += delta * 0.2;
     }
 
-    // 3. Position and update the single reusable <Html> tooltip without React re-renders
     const focusedIdx = layouts.findIndex((l) => l.tech.name === focusedName);
     if (labelGroupRef.current && focusedIdx !== -1) {
       const targetLayout = layouts[focusedIdx];
@@ -556,7 +555,6 @@ const ConstellationScene = ({
       }
     }
 
-    // 4. Update pre-allocated LineSegments positions & smooth vertex colors in 1 buffer pass
     const posAttr = lineGeometry.getAttribute("position") as THREE.BufferAttribute;
     const colAttr = lineGeometry.getAttribute("color") as THREE.BufferAttribute;
     const posArr = posAttr.array as Float32Array;
@@ -655,6 +653,7 @@ const ConstellationScene = ({
       <pointLight position={[-6, -4, -6]} intensity={0.9} color="#FF7A1A" />
 
       <OrbitControls
+        enabled={!isMobile}
         enablePan={false}
         enableZoom={false}
         minPolarAngle={Math.PI / 3.2}
@@ -663,7 +662,6 @@ const ConstellationScene = ({
       />
 
       <group ref={rigRef}>
-        {/* Central Core */}
         <mesh ref={coreRef}>
           <icosahedronGeometry args={[0.92, 0]} />
           <meshStandardMaterial
@@ -678,7 +676,6 @@ const ConstellationScene = ({
           <meshBasicMaterial color="#E8B86D" transparent opacity={0.45} />
         </mesh>
 
-        {/* Orbital reference rings */}
         <mesh rotation={[Math.PI / 2, 0.12, 0]}>
           <torusGeometry args={[2.9, 0.01, 8, 96]} />
           <meshBasicMaterial color="#FF7A1A" transparent opacity={0.28} />
@@ -688,7 +685,6 @@ const ConstellationScene = ({
           <meshBasicMaterial color="#E8B86D" transparent opacity={0.22} />
         </mesh>
 
-        {/* Single pre-allocated LineSegments for all ring, core, and peer links */}
         <lineSegments geometry={lineGeometry} material={lineMaterial} />
 
         {layouts.map((node, idx) => (
@@ -707,7 +703,6 @@ const ConstellationScene = ({
           />
         ))}
 
-        {/* Single reusable floating label (no mount/unmount or backdrop-blur overhead) */}
         <group ref={labelGroupRef}>
           <Html center position={[0, 0.92, 0]} style={{ pointerEvents: "none" }}>
             <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E8B86D]/30 bg-[#121110]/95 px-2.5 py-1 text-center shadow-md">
@@ -749,6 +744,7 @@ const TechConstellationCanvas = React.memo(
     const containerRef = useRef<HTMLDivElement>(null);
     const [inView, setInView] = useState(false);
     const [shouldMount, setShouldMount] = useState(false);
+    const { isMobile } = useExperienceControls();
 
     useEffect(() => {
       if (reducedMotion) return;
@@ -857,13 +853,19 @@ const TechConstellationCanvas = React.memo(
     return (
       <div
         ref={containerRef}
-        className="relative h-full min-h-[380px] w-full"
+        className="relative h-full min-h-0 w-full"
+        style={isMobile ? { touchAction: "pan-y" } : undefined}
       >
         {shouldMount ? (
           <Canvas
             frameloop={inView ? "always" : "demand"}
             dpr={[1, 1.25]}
-            style={{ width: "100%", height: "100%", display: "block" }}
+            style={{
+              width: "100%",
+              height: "100%",
+              display: "block",
+              ...(isMobile ? { touchAction: "pan-y" } : {}),
+            }}
             camera={{ position: [0, 2.2, 11.8], fov: 42 }}
             gl={{
               antialias: true,
@@ -877,6 +879,7 @@ const TechConstellationCanvas = React.memo(
                 selectedTechName={selectedTechName}
                 activeCategory={activeCategory}
                 reducedMotion={reducedMotion}
+                isMobile={isMobile}
                 onHover={onHoverTech}
                 onSelect={onSelectTech}
               />
@@ -888,7 +891,9 @@ const TechConstellationCanvas = React.memo(
         )}
 
         <div className="pointer-events-none absolute bottom-3 left-3 rounded-full border border-[#E8B86D]/20 bg-[#121110]/90 px-3 py-1 font-mono text-[11px] text-[#A8A29E]">
-          Drag to orbit • Click any node to inspect
+          {isMobile
+            ? "Tap any node to inspect"
+            : "Drag to orbit • Click any node to inspect"}
         </div>
       </div>
     );

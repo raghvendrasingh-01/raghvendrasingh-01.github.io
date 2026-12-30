@@ -15,7 +15,6 @@ const HAT_CROSSFADE_MS = 150;
 const HARD_CAP_MS = 5800;
 const SKIP_REVEAL_MS = 3200;
 const CENTER_HAT_PX_DESKTOP = 160;
-const CENTER_HAT_PX_MOBILE = 115;
 const HAT_VIS_LEFT = 0.04;
 const HAT_VIS_RIGHT = 0.981;
 const HAT_VIS_BOTTOM = 0.824;
@@ -50,7 +49,9 @@ const getDefaultPoses = (): DualFlipPoses => {
   const vw = typeof window !== "undefined" ? window.innerWidth : 1440;
   const vh = typeof window !== "undefined" ? window.innerHeight : 900;
   const isDesktop = vw >= 768;
-  const hatBoxSize = isDesktop ? CENTER_HAT_PX_DESKTOP : CENTER_HAT_PX_MOBILE;
+  const hatBoxSize = isDesktop
+    ? CENTER_HAT_PX_DESKTOP
+    : Math.min(96, vw * 0.25);
   return {
     hatBoxSize,
     hat: {
@@ -129,18 +130,30 @@ const SingularityPreloader = () => {
     const firstX = (vw - firstRect.width * startScale) / 2;
     const lastX = (vw - lastRect.width * startScale) / 2;
 
-    const rawHatBox = isDesktop ? CENTER_HAT_PX_DESKTOP : CENTER_HAT_PX_MOBILE;
-    const clearanceToHi = isDesktop ? 24 : 6;
-    const leftOverhang = isDesktop ? -62 : 0;
-    const desiredHatVisLeft = Math.max(8, firstX - leftOverhang);
-    const maxHatVisWidth = Math.max(48, hiX - clearanceToHi - desiredHatVisLeft);
-    const hatBoxSize = Math.min(rawHatBox, maxHatVisWidth / HAT_VIS_SPAN_X);
-    const hatVisWidth = hatBoxSize * HAT_VIS_SPAN_X;
-    const maxHatVisLeft = hiX - clearanceToHi - hatVisWidth;
-    const hatVisLeft = Math.min(desiredHatVisLeft, maxHatVisLeft);
-    const hatX = hatVisLeft - hatBoxSize * HAT_VIS_LEFT;
-    const hatVisBottom = firstTop + firstRect.height * startScale * 0.2;
-    const hatY = hatVisBottom - hatBoxSize * HAT_VIS_BOTTOM;
+    let hatBoxSize: number;
+    let hatX: number;
+    let hatY: number;
+
+    if (isDesktop) {
+      const clearanceToHi = 24;
+      const leftOverhang = -62;
+      const desiredHatVisLeft = Math.max(8, firstX - leftOverhang);
+      const maxHatVisWidth = Math.max(48, hiX - clearanceToHi - desiredHatVisLeft);
+      hatBoxSize = Math.min(
+        CENTER_HAT_PX_DESKTOP,
+        maxHatVisWidth / HAT_VIS_SPAN_X
+      );
+      const hatVisWidth = hatBoxSize * HAT_VIS_SPAN_X;
+      const maxHatVisLeft = hiX - clearanceToHi - hatVisWidth;
+      const hatVisLeft = Math.min(desiredHatVisLeft, maxHatVisLeft);
+      hatX = hatVisLeft - hatBoxSize * HAT_VIS_LEFT;
+      const hatVisBottom = firstTop + firstRect.height * startScale * 0.2;
+      hatY = hatVisBottom - hatBoxSize * HAT_VIS_BOTTOM;
+    } else {
+      hatBoxSize = Math.min(96, vw * 0.25);
+      hatX = (vw - hatBoxSize) / 2;
+      hatY = hiTop - hatBoxSize * 0.82;
+    }
 
     const next: DualFlipPoses = {
       hatBoxSize,
@@ -603,9 +616,10 @@ const SingularityPreloader = () => {
         <button
           type="button"
           onClick={() => finishRef.current?.()}
-          className="fixed bottom-6 right-6 z-20 border border-[#E8B86D]/20 bg-[#121110]/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8B0A4] backdrop-blur-sm transition-colors hover:border-[#FF7A1A]/70 hover:text-[#FFF8F0]"
+          className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-20 border border-[#E8B86D]/20 bg-[#121110]/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.22em] text-[#B8B0A4] backdrop-blur-sm transition-colors hover:border-[#FF7A1A]/70 hover:text-[#FFF8F0] sm:bottom-6 sm:right-6"
         >
-          SKIP [ESC]
+          <span>SKIP</span>
+          <span className="hidden md:inline"> [ESC]</span>
         </button>
       )}
     </div>

@@ -105,7 +105,6 @@ const SatelliteNode = ({
 
   return (
     <group ref={orbitRef} rotation={spec.tilt}>
-      {/* Faint orbital track */}
       <mesh rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[spec.radius, 0.008, 8, 96]} />
         <meshBasicMaterial
@@ -115,7 +114,6 @@ const SatelliteNode = ({
         />
       </mesh>
 
-      {/* Satellite craft */}
       <group
         ref={satRef}
         onPointerOver={(e) => {
@@ -147,7 +145,6 @@ const SatelliteNode = ({
             emissiveIntensity={hovered ? 1.3 : 0.75}
           />
         </mesh>
-        {/* Solar wings */}
         <mesh position={[0.24, 0, 0]}>
           <boxGeometry args={[0.2, 0.02, 0.1]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.2} />
@@ -174,12 +171,14 @@ const SatelliteNode = ({
 
 interface EarthSceneProps {
   reducedMotion: boolean;
+  isMobile: boolean;
   scrollRef: MutableRefObject<ScrollMetrics>;
   onJumpStage: (stageId: string) => void;
 }
 
 const EarthScene = ({
   reducedMotion,
+  isMobile,
   scrollRef,
   onJumpStage,
 }: EarthSceneProps) => {
@@ -193,7 +192,6 @@ const EarthScene = ({
     "india" | "status" | null
   >(null);
 
-  // Spherical placement for India location beacon above planet clouds (r ~ 2.86)
   const indiaPos = useMemo<[number, number, number]>(() => {
     const lat = THREE.MathUtils.degToRad(21);
     const lon = THREE.MathUtils.degToRad(78);
@@ -255,7 +253,6 @@ const EarthScene = ({
       beaconPulseRef.current.scale.setScalar(pulse);
     }
 
-    // Subtle orbital arrival zoom as Contact enters focus
     const progress = scrollRef.current.progress;
     if (!reducedMotion && progress > 0.7) {
       const targetLen = THREE.MathUtils.lerp(10.7, 9.95, (progress - 0.7) / 0.3);
@@ -357,6 +354,7 @@ const EarthScene = ({
       <pointLight position={[-6, -4, 4]} intensity={0.7} color="#FF7A1A" />
 
       <OrbitControls
+        enabled={!isMobile}
         autoRotate={!reducedMotion && hoveredBeacon === null}
         autoRotateSpeed={0.85}
         enablePan={false}
@@ -366,7 +364,6 @@ const EarthScene = ({
       />
 
       <group ref={tiltGroupRef} scale={0.91} position={[0, 0.12, 0]}>
-        {/* Original Planet GLTF + India Surface Beacon */}
         <group ref={planetSpinRef}>
           <primitive
             object={earth.scene}
@@ -376,9 +373,7 @@ const EarthScene = ({
             rotation-y={0}
           />
 
-          {/* India Location Beacon */}
           <group position={indiaPos} quaternion={indiaQuat}>
-            {/* Beacon mast from surface out past cloud layer */}
             <mesh position={[0, -0.25, 0]}>
               <cylinderGeometry args={[0.025, 0.025, 0.55, 12]} />
               <meshBasicMaterial color="#00cea8" />
@@ -432,7 +427,6 @@ const EarthScene = ({
           </group>
         </group>
 
-        {/* Open to Opportunities Orbital Status Ring */}
         <group ref={statusRingRef} rotation={[Math.PI / 2.25, 0.25, 0]}>
           <mesh
             onPointerOver={(e) => {
@@ -473,7 +467,6 @@ const EarthScene = ({
           )}
         </group>
 
-        {/* Interactive Clickable Satellites */}
         {SATELLITES.map((sat) => (
           <SatelliteNode
             key={sat.id}
@@ -491,8 +484,13 @@ const EarthCanvas = () => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(false);
   const [shouldMount, setShouldMount] = useState(false);
-  const { scrollRef, jumpToStage, classicView, prefersReducedMotion } =
-    useExperienceControls();
+  const {
+    scrollRef,
+    jumpToStage,
+    classicView,
+    prefersReducedMotion,
+    isMobile,
+  } = useExperienceControls();
 
   const reducedMotion = classicView || prefersReducedMotion;
 
@@ -613,13 +611,19 @@ const EarthCanvas = () => {
   return (
     <div
       ref={containerRef}
-      className="relative h-full min-h-[350px] w-full overflow-hidden rounded-2xl"
+      className="relative h-full min-h-0 w-full overflow-hidden rounded-2xl"
+      style={isMobile ? { touchAction: "pan-y" } : undefined}
     >
       {shouldMount ? (
         <Canvas
           frameloop={inView ? "always" : "demand"}
           dpr={[1, 1.25]}
-          style={{ width: "100%", height: "100%", display: "block" }}
+          style={{
+            width: "100%",
+            height: "100%",
+            display: "block",
+            ...(isMobile ? { touchAction: "pan-y" } : {}),
+          }}
           gl={{ preserveDrawingBuffer: true, powerPreference: "high-performance" }}
           camera={{
             fov: 45,
@@ -631,6 +635,7 @@ const EarthCanvas = () => {
           <Suspense fallback={<CanvasLoader />}>
             <EarthScene
               reducedMotion={reducedMotion}
+              isMobile={isMobile}
               scrollRef={scrollRef}
               onJumpStage={jumpToStage}
             />

@@ -137,7 +137,7 @@ const Tech = () => {
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="relative h-[380px] overflow-hidden rounded-2xl border border-[#E8B86D]/20 bg-[#121110]/90 shadow-card transition-colors hover:border-[#FF7A1A]/65 sm:h-[460px] lg:col-span-7">
+        <div className="relative h-[290px] overflow-hidden rounded-2xl border border-[#E8B86D]/20 bg-[#121110]/90 shadow-card transition-colors hover:border-[#FF7A1A]/65 sm:h-[460px] lg:col-span-7">
           <TechConstellationCanvas
             hoveredTechNameRef={hoveredTechNameRef}
             selectedTechName={selectedTech.name}
@@ -150,7 +150,7 @@ const Tech = () => {
 
         <SpotlightCard
           disabled={disableMotionEffects}
-          className="flex min-h-[460px] flex-col p-6 lg:col-span-5"
+          className="flex min-h-0 flex-col p-6 lg:col-span-5 lg:min-h-[460px]"
         >
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3.5">

@@ -137,7 +137,7 @@ const PerformanceGuard = () => {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
           transition={{ duration: 0.2 }}
-          className="fixed right-5 top-20 z-50 max-w-sm rounded-xl border border-[#FF7A1A]/50 bg-[#121110]/95 p-4 shadow-2xl backdrop-blur-md"
+          className="fixed inset-x-4 top-20 z-50 rounded-xl border border-[#FF7A1A]/50 bg-[#121110]/95 p-4 shadow-2xl backdrop-blur-md sm:inset-x-auto sm:right-5 sm:max-w-sm"
         >
           <p className="font-mono text-xs leading-relaxed text-[#F5F0E6]">
             Heavy 3D load detected. Switch to Classic View for smoother

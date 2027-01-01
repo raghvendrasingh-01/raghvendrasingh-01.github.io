@@ -438,11 +438,6 @@ const VORTEX_FRAGMENT = `
   }
 `;
 
-const INTRO_EXPAND_MS = 2500;
-
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
 const TunnelScene = ({
   scrollRef,
   reducedMotion,
@@ -466,10 +461,6 @@ const TunnelScene = ({
   const vortexPhaseRef = useRef(0);
   const timeRef = useRef(0);
   const heroZoomRef = useRef(0);
-  const introProgressRef = useRef(introPhase === "done" || reducedMotion ? 1 : 0);
-  const introStartRef = useRef<number | null>(null);
-  const introStartedRef = useRef(false);
-  const initialIntroPhaseRef = useRef(introPhase);
   const crumpleActiveRef = useRef(false);
   const frameSkipRef = useRef(false);
   const accumDeltaRef = useRef(0);
@@ -637,117 +628,28 @@ const TunnelScene = ({
 
   useEffect(() => {
     if (singularityGroupRef.current && !reducedMotion) {
-      if (initialIntroPhaseRef.current === "drawing") {
-        const introStartScale = isMobile ? 0.72 : 1.28;
-        const introStartDepth = isMobile ? 18.5 : 17.5;
-        singularityGroupRef.current.scale.setScalar(introStartScale);
-        singularityGroupRef.current.position.set(0, 0, 10 - introStartDepth);
-        horizonMaterial.uniforms.uHeroBlend.value = 0.0;
-        haloMaterial.uniforms.uHeroBlend.value = 0.0;
-        accretionMaterial.uniforms.uHeroBlend.value = 0.0;
-        camera.lookAt(0, 0, 10 - introStartDepth);
-      } else {
-        singularityGroupRef.current.scale.setScalar(2.34);
-        singularityGroupRef.current.position.set(0, -1.38, -2.3);
-        horizonMaterial.uniforms.uHeroBlend.value = 1;
-        haloMaterial.uniforms.uHeroBlend.value = 1;
-        accretionMaterial.uniforms.uHeroBlend.value = 1;
-        camera.lookAt(0, 0, -2.3);
-      }
+      singularityGroupRef.current.scale.setScalar(2.34);
+      singularityGroupRef.current.position.set(0, -1.38, -2.3);
+      horizonMaterial.uniforms.uHeroBlend.value = 1;
+      haloMaterial.uniforms.uHeroBlend.value = 1;
+      accretionMaterial.uniforms.uHeroBlend.value = 1;
+      camera.lookAt(0, 0, -2.3);
     }
     if (haloMeshRef.current) {
       haloMeshRef.current.quaternion.copy(camera.quaternion);
     }
     gl.compile(scene, camera);
     invalidate();
-    let raf1 = 0;
-    let raf2 = 0;
-    raf1 = window.requestAnimationFrame(() => {
-      raf2 = window.requestAnimationFrame(() => {
-        (window as unknown as { __raghavStarsReady?: boolean }).__raghavStarsReady = true;
-        window.dispatchEvent(new CustomEvent("raghav:stars-ready"));
-      });
-    });
-    return () => {
-      if (raf1) window.cancelAnimationFrame(raf1);
-      if (raf2) window.cancelAnimationFrame(raf2);
-    };
-  }, [camera, gl, scene, invalidate, reducedMotion, isMobile, horizonMaterial, haloMaterial, accretionMaterial]);
+  }, [camera, gl, scene, invalidate, reducedMotion, horizonMaterial, haloMaterial, accretionMaterial]);
 
   useEffect(() => {
-    const syncStart = (ts?: number) => {
-      if (introStartedRef.current) return;
-      introStartedRef.current = true;
-      introStartRef.current = ts ?? performance.now();
+    if (introPhase !== "drawing") {
       invalidate();
-    };
-    const existing = (window as unknown as { __raghavSigDrawStartAt?: number })
-      .__raghavSigDrawStartAt;
-    if (typeof existing === "number") {
-      syncStart(existing);
-    }
-    const onSigDrawStart = () => {
-      const stamp = (window as unknown as { __raghavSigDrawStartAt?: number })
-        .__raghavSigDrawStartAt;
-      syncStart(stamp);
-    };
-    window.addEventListener("raghav:sig-draw-start", onSigDrawStart, {
-      once: true,
-    });
-    return () => {
-      window.removeEventListener("raghav:sig-draw-start", onSigDrawStart);
-    };
-  }, [invalidate]);
-
-  useEffect(() => {
-    if (introPhase === "revealing") {
-      if (!introStartedRef.current) {
-        introStartedRef.current = true;
-        introStartRef.current = performance.now() - INTRO_EXPAND_MS;
-      }
-      invalidate();
-    } else if (introPhase === "done") {
-      introStartedRef.current = true;
-      introProgressRef.current = 1;
-      introStartRef.current = null;
     }
   }, [introPhase, invalidate]);
 
   useFrame((state, delta) => {
     const perspectiveCamera = camera as THREE.PerspectiveCamera;
-
-    if (introPhase === "drawing" && !reducedMotion) {
-      if (!introStartedRef.current) {
-        const stamp = (window as unknown as { __raghavSigDrawStartAt?: number })
-          .__raghavSigDrawStartAt;
-        if (typeof stamp === "number") {
-          introStartedRef.current = true;
-          introStartRef.current = stamp;
-        }
-      }
-      if (introStartedRef.current && introStartRef.current !== null) {
-        const rawT = Math.min(
-          1,
-          Math.max(0, (performance.now() - introStartRef.current) / INTRO_EXPAND_MS)
-        );
-        introProgressRef.current = easeInOutCubic(rawT);
-      } else {
-        introProgressRef.current = 0;
-      }
-    } else if (introPhase === "revealing" && !reducedMotion) {
-      if (introStartRef.current !== null) {
-        const rawT = Math.min(
-          1,
-          Math.max(0, (performance.now() - introStartRef.current) / INTRO_EXPAND_MS)
-        );
-        introProgressRef.current = easeInOutCubic(rawT);
-      } else {
-        introProgressRef.current = 1;
-      }
-    } else if (introPhase === "done" || reducedMotion) {
-      introProgressRef.current = 1;
-    }
-    const introEase = introProgressRef.current;
 
     if (reducedMotion) {
       heroZoomRef.current = 1;
@@ -799,25 +701,18 @@ const TunnelScene = ({
       Math.min(1, clampedDelta * 5)
     );
     const endFocus = THREE.MathUtils.smoothstep(progress, 0.80, 0.99);
-    const introStartScale = isMobile ? 0.72 : 1.28;
-    const introStartDepth = isMobile ? 18.5 : 17.5;
-    const baseHoleScale = THREE.MathUtils.lerp(
+    const holeScale = THREE.MathUtils.lerp(
       THREE.MathUtils.lerp(2.34, 1.0, heroZoomRef.current),
       1.45,
       endFocus
     );
-    const baseHoleDepth = THREE.MathUtils.lerp(
+    const holeDepth = THREE.MathUtils.lerp(
       THREE.MathUtils.lerp(12.3, 23.5, heroZoomRef.current),
       15.0,
       endFocus
     );
-    const baseHoleOffsetY = THREE.MathUtils.lerp(-1.38, 0.0, heroZoomRef.current);
-    const baseHeroBlend = 1.0 - heroZoomRef.current;
-
-    const holeScale = THREE.MathUtils.lerp(introStartScale, baseHoleScale, introEase);
-    const holeDepth = THREE.MathUtils.lerp(introStartDepth, baseHoleDepth, introEase);
-    const holeOffsetY = THREE.MathUtils.lerp(0.0, baseHoleOffsetY, introEase);
-    const heroBlend = THREE.MathUtils.lerp(0.0, baseHeroBlend, introEase);
+    const holeOffsetY = THREE.MathUtils.lerp(-1.38, 0.0, heroZoomRef.current);
+    const heroBlend = 1.0 - heroZoomRef.current;
 
     const desiredPolarity =
       progress < 0.02 || (isMobile && heroVisible) ? 0 : targetPolarity;
@@ -1085,6 +980,7 @@ const StarsCanvas = ({ mode = "ambient", className }: StarsCanvasProps) => {
     const pauseTunnel =
       reducedMotion ||
       tabHidden ||
+      introPhase === "drawing" ||
       (introPhase === "done" && (screenFocused || heroPauseReady));
     return (
       <div

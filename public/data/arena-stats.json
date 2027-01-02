@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2027-01-01T07:22:37.363Z",
+  "updatedAt": "2027-01-02T06:52:42.342Z",
   "leetcode": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://leetcode.com/u/raghvendrasingh-01/",
     "rankTitle": "100 Days Badge",
-    "totalSolved": 267,
-    "easy": 140,
-    "medium": 104,
+    "totalSolved": 271,
+    "easy": 141,
+    "medium": 107,
     "hard": 23,
-    "contests": 1,
-    "rating": 1560,
+    "contests": 2,
+    "rating": 1903,
     "ratingHistory": [
       {
         "title": "Weekly Contest 502",
@@ -40,6 +40,11 @@
         "title": "Weekly Contest 507",
         "rating": 1560,
         "timestamp": 1782009000
+      },
+      {
+        "title": "Weekly Contest 534",
+        "rating": 1903,
+        "timestamp": 1798338600
       }
     ],
     "calendar": {
@@ -224,7 +229,8 @@
       "2026-12-28": 16,
       "2026-12-29": 4,
       "2026-12-30": 16,
-      "2026-12-31": 20
+      "2026-12-31": 20,
+      "2027-01-01": 15
     }
   },
   "codeforces": {
@@ -233,11 +239,11 @@
     "rankTitle": "Pupil",
     "rating": 1320,
     "maxRating": 1320,
-    "totalSolved": 132,
+    "totalSolved": 134,
     "contests": 5,
     "difficultyBuckets": {
       "low": 123,
-      "mid": 9,
+      "mid": 11,
       "high": 0
     },
     "ratingHistory": [
@@ -333,13 +339,14 @@
       "2026-12-28": 4,
       "2026-12-29": 3,
       "2026-12-30": 4,
-      "2026-12-31": 8
+      "2026-12-31": 8,
+      "2027-01-01": 7
     }
   },
   "github": {
     "handle": "raghvendrasingh-01",
     "profileUrl": "https://github.com/raghvendrasingh-01",
-    "totalContributions": 936,
+    "totalContributions": 955,
     "publicRepos": 22,
     "totalStars": 47,
     "followers": 8,
@@ -482,7 +489,7 @@
       "2026-12-29": 1,
       "2026-12-30": 33,
       "2026-12-31": 29,
-      "2027-01-01": 7
+      "2027-01-01": 26
     }
   }
 }
